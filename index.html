@@ -125,6 +125,8 @@ ol{padding-left:22px}ol li{margin-bottom:8px}code{background:var(--bg);padding:2
     <p class="small mute" style="margin-top:6px">After the Shortcut runs, open this app and tap the button. Works without internet.</p>
     <button class="primary" type="button" id="pasteBtn" style="margin:6px 0 10px">Paste from Shortcut</button>
     <textarea id="quick" placeholder="Or tap here → Paste" style="min-height:64px"></textarea>
+    <button class="ghost" type="button" id="sendOnline" style="width:100%;margin-top:10px">Copy for online app</button>
+    <p class="small mute" style="margin:8px 0 0">Back online? Tap this, open the online app → + Add → paste in its box. Only new entries are added.</p>
   </div>
   <form class="card" id="form" autocomplete="off">
     <h2 style="margin-top:0" id="formTitle">New expense</h2>
@@ -640,6 +642,7 @@ function fromShortcut(line){
   return t;
 }
 $("quick").addEventListener("input",()=>{
+  if($("quick").value.trim().startsWith("{")){const m=importText($("quick").value);$("quick").value="";toast(m,/couldn't/.test(m));return}
   const lines=$("quick").value.split(/\r?\n/).map(x=>x.trim()).filter(l=>/^PF\|/i.test(l));if(!lines.length)return;
   const have=new Set(tx.map(t=>t.id));let saved=[],old=0,bad=0;
   for(const l of lines){const t=fromShortcut(l);if(!t){bad++;continue}if(have.has(t.id)){old++;continue}have.add(t.id);store.save(t);saved.push(t)}
@@ -684,6 +687,8 @@ $("bkCopy").addEventListener("click",async()=>{try{await navigator.clipboard.wri
 $("bkFile").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({app:"personal-finance",v:1,tx},null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Personal Finance backup "+today()+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
 $("pasteBtn").addEventListener("click",async()=>{try{const t=await navigator.clipboard.readText();if(!/PF\|/i.test(t)){toast("Nothing from the Shortcut to paste",1);return}$("quick").value=t;$("quick").dispatchEvent(new Event("input"))}catch(e){$("quick").focus();toast("Tap the box and choose Paste",1)}});
+
+$("sendOnline").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:"personal-finance",v:1,tx}));toast("Copied "+tx.length+" entries · paste them in the online app")}catch(e){toast("Copy not allowed here",1)}});
 
 /* ---------- month nav ---------- */
 $("prev").addEventListener("click",()=>{month=shiftM(month,-1);render()});
