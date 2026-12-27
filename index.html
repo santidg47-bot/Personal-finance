@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal Finance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Personal Finance">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0f1a15">
+<meta name="description" content="A personal finance app for logging expenses, income and investment purchases, with a monthly overview where fixed costs run from payday to payday and a balance of income minus spending for every month and the money left in each account. It has interactive charts by category and month, a petrol log with price per litre and fuel consumption, a savings tracker and an investment log with shares, price and fees. Similar to a budgeting or expense tracker app, in a dark soft-green theme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1a15;--panel:#17271f;--line:#2a3f33;--ink:#fff;--mute:#a9c4b5;--acc:#9fdcb7;--accInk:#0f1a15;--bad:#ff9b8f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;margin:0}
+h2{font-size:clamp(24px,5vw,32px);margin:28px 0 12px}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 80px}
+.mute{color:var(--mute)}.small{font-size:13px}.pos{color:var(--acc)}.neg{color:var(--bad)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;max-width:1100px;margin:0 auto;flex-wrap:wrap}
+.top h1{font-size:22px;font-weight:500}
+.brand small{display:block;margin-top:5px;font-size:12px;line-height:1.2;letter-spacing:.04em;color:var(--mute)}.brand small b{font-weight:600;color:var(--acc)}
+.month{display:flex;align-items:center;gap:4px}
+.month button{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);font-size:20px}
+.ml{min-width:150px;text-align:center;display:grid;line-height:1.25}.ml b{font-weight:500}.ml small{color:var(--mute);font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;max-width:1100px;margin:0 auto}
+nav a{flex:none;padding:10px 16px;border-radius:22px;color:var(--mute);text-decoration:none;font-weight:500;min-height:44px}
+nav a.on{background:var(--acc);color:var(--accInk)}
+</style>
+<header>
+  <div class="top">
+    <div class="brand"><h1>Personal Finance</h1><small>Created by <b>Santi</b></small></div>
+    <div class="month"><button id="prev" aria-label="Previous month">‹</button><div class="ml"><b id="mlabel"></b><small id="mrange"></small></div><button id="next" aria-label="Next month">›</button></div>
+  </div>
+  <nav id="nav">
+    <a href="#overview" data-v="overview">Overview</a>
+    <a href="#history" data-v="history">History</a>
+    <a href="#balance" data-v="balance">Balance</a>
+    <a href="#income" data-v="income">Income</a>
+    <a href="#investment" data-v="investment">Investment</a>
+    <a href="#petrol" data-v="petrol">Petrol</a>
+    <a href="#savings" data-v="savings">Savings</a>
+    <a href="#add" data-v="add">+ Add</a>
+  </nav>
+</header>
+
+<div class="wrap">
+<p id="status" class="small mute" style="margin:10px 0 0"></p>
+
+<style>
+section{display:none}section.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:16px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(44px,11vw,72px)}
+.figs{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px}
+.figs div b{display:block;font-family:"Inter Tight";font-weight:500;font-size:24px}
+.donut{position:relative;max-width:340px;width:100%;margin:0 auto;aspect-ratio:1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;min-height:76px}
+.tile i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}
+.tile b{display:block;font-size:20px;font-weight:600;margin-top:4px}
+.tile .bar{height:4px;border-radius:2px;background:var(--line);margin-top:8px;overflow:hidden}
+.tile .bar span{display:block;height:100%}
+.chartbox{position:relative;height:260px}
+</style>
+<section id="v-overview">
+  <div class="hero">
+    <div>
+      <div class="mute">Accounts</div>
+      <div class="big" id="acctTot">€0</div>
+      <div id="delta" class="mute" style="margin-top:6px"></div>
+      <div class="figs">
+        <div><span class="mute small">Income</span><b id="fInc">€0</b></div>
+        <div><span class="mute small">Spent</span><b id="spent">€0</b></div>
+        <div><span class="mute small">Saved</span><b id="fSaved">€0</b></div>
+        <div><span class="mute small">Invested</span><b id="fInv">€0</b></div>
+      </div>
+      <p class="small mute">"Spent" leaves out Savings and Investment. Tap a category or a slice to see its entries.</p>
+    </div>
+    <div class="donut"><canvas id="cDonut" aria-label="Spending by category"></canvas></div>
+  </div>
+  <h2>By category</h2>
+  <div class="tiles" id="tiles"></div>
+  <h2>Last 12 months</h2>
+  <div class="chartbox"><canvas id="cMonths" aria-label="Spending per month"></canvas></div>
+</section>
+
+<style>
+form.card,.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;max-width:560px;margin-top:16px}
+label.f{display:block;margin:0 0 14px}
+label.f span{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+input[readonly]{color:var(--acc);font-weight:600}
+.seg,.chips{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.chips button{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg)}
+.seg button.on,.chips button.on{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
+.grp{margin:0 0 16px}.grp>span{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.primary{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:var(--accInk);font-weight:600;font-size:17px}
+.ghost{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:transparent}
+.extra{display:none;border-top:1px dashed var(--line);padding-top:14px;margin-bottom:6px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:var(--accInk);padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:9}
+ol{padding-left:22px}ol li{margin-bottom:8px}code{background:var(--bg);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere;font-size:14px}
+</style>
+<section id="v-add">
+  <div class="card">
+    <h2 style="margin-top:0;font-size:22px">From the iPhone Shortcut</h2>
+    <p class="small mute" style="margin-top:6px">After the Shortcut runs, open this app and tap the button. Works without internet.</p>
+    <button class="primary" type="button" id="pasteBtn" style="margin:6px 0 10px">Paste from Shortcut</button>
+    <textarea id="quick" placeholder="Or tap here → Paste" style="min-height:64px"></textarea>
+  </div>
+  <form class="card" id="form" autocomplete="off">
+    <h2 style="margin-top:0" id="formTitle">New expense</h2>
+    <label class="f"><span id="dateLbl">When did I pay?</span><input type="date" id="fDate" required></label>
+    <label class="f" id="amtWrap"><span>How much? (€)</span><input type="number" id="fAmt" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
+    <label class="f"><span id="descLbl">Description</span><input type="text" id="fDesc" placeholder="e.g. Albert Heijn"></label>
+    <div class="grp"><span>Which card?</span><div class="seg" id="cards"></div></div>
+    <div class="grp"><span>Category</span><div class="chips" id="cats"></div></div>
+    <label class="f"><span>Counts for month</span><select id="fBm"></select></label>
+    <div class="extra" id="fuelBox">
+      <div class="row2">
+        <label class="f"><span>Price per litre (€)</span><input type="number" id="fPpl" inputmode="decimal" step="0.001" min="0" placeholder="1.999"></label>
+        <label class="f"><span>Odometer (km)</span><input type="number" id="fKm" inputmode="numeric" step="1" min="0" placeholder="84250"></label>
+      </div>
+      <p class="small mute" id="litres" style="margin:-6px 0 10px"></p>
+    </div>
+    <div class="extra" id="invBox">
+      <div class="row2">
+        <label class="f"><span>Number of shares</span><input type="number" id="fSh" inputmode="decimal" step="any" min="0"></label>
+        <label class="f"><span>Price per share (€)</span><input type="number" id="fPx" inputmode="decimal" step="any" min="0"></label>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Total invested (€)</span><input type="number" id="fInvTot" inputmode="decimal" step="0.01" min="0"></label>
+        <label class="f"><span>Fees (€)</span><input type="number" id="fFees" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
+      </div>
+      <label class="f"><span>Total cost (€)</span><input type="text" id="fCost" readonly value="€0.00"></label>
+    </div>
+    <button class="primary" type="submit" id="saveBtn">Save expense</button>
+    <button class="ghost" type="button" id="cancelEdit" style="display:none;width:100%;margin-top:10px">Cancel editing</button>
+  </form>
+  <details class="card" style="max-width:560px">
+    <summary style="font-weight:500;cursor:pointer;min-height:32px">Set up the iPhone Shortcut</summary>
+    <p class="small mute">Open the Shortcuts app → + → add these actions in order. You can also add steps 7–8 to the end of your current Shortcut.</p>
+    <ol class="small">
+      <li><b>Ask for Input</b> · Date · "When did I pay?" → <b>Format Date</b> · Custom <code>yyyy-MM-dd</code> → <b>Set Variable</b> <code>Date</code></li>
+      <li><b>Ask for Input</b> · Number · "How much?" (for investments: total invested) → <b>Set Variable</b> <code>Amount</code></li>
+      <li><b>Ask for Input</b> · Text · "Enter description" (for investments: the company) → <b>Set Variable</b> <code>Desc</code></li>
+      <li><b>Choose from Menu</b> "Which card?" · Revolut / Bunq / Cash. In each option add a <b>Text</b> with that name, then after the menu <b>Set Variable</b> <code>Card</code> to Menu Result</li>
+      <li><b>Choose from List</b> with this list: Fixed costs, Food, Petrol, Spain, Leisure, Subscriptions, Travel, Health/Car insurance, Education, Investment, Savings, Income → <b>Set Variable</b> <code>Category</code></li>
+      <li><b>Text</b> (empty) → Set Variable <code>X1</code>, <code>X2</code>, <code>X3</code>. Then <b>If</b> Category is Petrol: Ask Number "Price per litre?" → X1, Ask Number "Odometer km?" → X2. <b>If</b> Category is Investment: Ask Number "Number of shares?" → X1, "Price per share?" → X2, "Fees?" → X3</li>
+      <li><b>Text</b>: <code>PF|Date|Amount|Desc|Card|Category|X1|X2|X3</code> (insert each variable, keep the | signs)</li>
+      <li><b>Copy to Clipboard</b></li>
+      <li>Open <b>Personal Finance</b> from your Home Screen → <b>+ Add</b> → <b>Paste from Shortcut</b>. (Remove the old <b>Open URLs</b> step: it can't open this app.)</li>
+    </ol>
+    <p class="small mute">To be asked automatically after each card payment: Shortcuts → Automation → + → Transaction → pick your Wallet cards → Run Immediately → this Shortcut.</p>
+  </details>
+</section>
+
+<style>
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.tools input{flex:1 1 200px}.tools select{flex:0 1 220px}
+.tx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.tx i{width:12px;height:12px;border-radius:6px}
+.tx .d{font-weight:500;overflow-wrap:anywhere}
+.tx .amt{font-weight:600;text-align:right;white-space:nowrap}
+.act{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
+.act button{min-height:36px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:13px}
+.act button.warn{border-color:var(--bad);color:var(--bad)}
+details.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:24px}
+summary{cursor:pointer;font-weight:500;min-height:32px}
+textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:14px}
+</style>
+<section id="v-history">
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search description">
+    <select id="catFilter"><option value="">All categories</option></select>
+  </div>
+  <div id="sum" class="mute small"></div>
+  <div id="list"></div>
+  <details class="box">
+    <summary>Import from Numbers / Export</summary>
+    <p class="small mute">In Numbers: Share → Export → CSV → Save to Files. Then tap the button below and pick that file. Your columns (Date, Description, Category, Amount, Payment by) are read in any order, and rows already in the app are skipped. A backup (from "Copy full backup" or "Save backup file") can be pasted or chosen here too to restore everything.</p>
+    <label class="ghost" style="display:flex;align-items:center;justify-content:center;margin:8px 0 12px;cursor:pointer">Choose CSV file<input type="file" id="csvFile" accept=".csv,.json,.txt,text/csv,text/plain,application/json" style="display:none"></label>
+    <p class="small mute">Or paste the rows here:</p>
+    <textarea id="csvIn" placeholder="Date,Amount,Description,Card,Category&#10;20/12/2026,45.30,Albert Heijn,Revolut,Food"></textarea>
+    <div class="tools"><button class="ghost" id="importBtn" type="button">Import rows</button><button class="ghost" id="copyBtn" type="button">Copy all as CSV</button><button class="ghost" id="bkCopy" type="button">Copy full backup</button><button class="ghost" id="bkFile" type="button">Save backup file</button></div>
+    <p class="small" id="impMsg"></p>
+  </details>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-family:"Inter Tight";font-size:28px;font-weight:300}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500;font-size:13px}
+tfoot td{font-weight:600;border-top:2px solid var(--line)}
+tr.sel td{background:var(--panel)}
+</style>
+<section id="v-balance">
+  <div class="hero">
+    <div>
+      <div class="mute">Left this month after spending</div>
+      <div class="big" id="bLeft">€0</div>
+      <div class="mute" id="bSub" style="margin-top:6px"></div>
+      <div class="figs">
+        <div><span class="mute small">Income</span><b id="bInc">€0</b></div>
+        <div><span class="mute small">Spent</span><b id="bSp">€0</b></div>
+        <div><span class="mute small">Saved + invested</span><b id="bSI">€0</b></div>
+        <div><span class="mute small">Left after everything</span><b id="bFree">€0</b></div>
+      </div>
+    </div>
+    <div class="chartbox"><canvas id="cBal" aria-label="Income versus spending per month"></canvas></div>
+  </div>
+  <h2>Money in your accounts now</h2>
+  <p class="small mute">Starting balance + income − spending − investment. Money moved to Savings stays in the same account.</p>
+  <div class="stats" id="accts"></div>
+  <details class="box" style="max-width:560px">
+    <summary>Set account balances</summary>
+    <p class="small mute">Type what each account holds right now. The app adds a correction so the totals match. It doesn't count as income or spending.</p>
+    <form id="openForm" autocomplete="off"><div class="row2" id="openInputs"></div><button class="ghost" type="submit" style="width:100%">Update accounts</button></form>
+  </details>
+  <h2>Every month</h2>
+  <p class="small mute">Left = income − spending. Free = also minus savings and investment. Tap a row to open that month.</p>
+  <div class="scroll"><table><thead><tr><th>Month</th><th>Income</th><th>Spent</th><th>Left</th><th>Saved</th><th>Invested</th><th>Free</th></tr></thead><tbody id="bRows"></tbody><tfoot id="bFoot"></tfoot></table></div>
+</section>
+
+<section id="v-income">
+  <div style="margin-top:16px">
+    <div class="mute">Income this month</div>
+    <div class="big" id="iTotal">€0</div>
+    <div class="mute" id="iYear" style="margin-top:6px"></div>
+  </div>
+  <form class="card" id="iForm" autocomplete="off">
+    <h2 style="margin-top:0;font-size:22px" id="iTitle">Add income</h2>
+    <div class="row2">
+      <label class="f"><span>Date</span><input type="date" id="iDate" required></label>
+      <label class="f"><span>Amount (€)</span><input type="number" id="iAmt" inputmode="decimal" step="0.01" min="0" required></label>
+    </div>
+    <label class="f"><span>Source</span><input type="text" id="iSrc" list="srcList" placeholder="Salary"></label>
+    <datalist id="srcList"><option>Salary</option><option>Overtime</option><option>Child benefit</option><option>Tax refund</option><option>Side business</option><option>Other</option></datalist>
+    <div class="grp"><span>Into</span><div class="seg" id="iCards"></div></div>
+    <label class="f"><span>Counts for month</span><select id="iBm"></select></label>
+    <button class="primary" type="submit" id="iBtn">Save income</button>
+    <button class="ghost" type="button" id="iCancel" style="display:none;width:100%;margin-top:10px">Cancel editing</button>
+  </form>
+  <h2>Income in <span id="iMonthName"></span></h2>
+  <div id="iList"></div>
+</section>
+
+<section id="v-investment">
+  <div class="hero">
+    <div>
+      <div class="mute">Total cost of all purchases</div>
+      <div class="big" id="vTotal">€0</div>
+      <div class="mute" id="vMonth" style="margin-top:6px"></div>
+      <div class="figs">
+        <div><span class="mute small">Invested</span><b id="vInv">€0</b></div>
+        <div><span class="mute small">Fees paid</span><b id="vFees">€0</b></div>
+        <div><span class="mute small">Purchases</span><b id="vN">0</b></div>
+      </div>
+      <p class="small mute">Add a purchase with + Add → Investment. Values are what you paid, not today's market value.</p>
+    </div>
+    <div class="donut"><canvas id="cInv" aria-label="Investment cost by company"></canvas></div>
+  </div>
+  <h2>By company</h2>
+  <div class="scroll"><table><thead><tr><th>Company</th><th>Shares</th><th>Avg price</th><th>Invested</th><th>Fees</th><th>Total cost</th></tr></thead><tbody id="vHold"></tbody></table></div>
+  <h2>All purchases</h2>
+  <div id="vList"></div>
+</section>
+
+<section id="v-petrol">
+  <p class="mute" style="margin-top:16px">Fill-ups come from expenses in the Petrol category. Add the price per litre and odometer when you log one.</p>
+  <div class="stats" id="pStats"></div>
+  <h2>Price per litre</h2>
+  <div class="chartbox"><canvas id="cFuel" aria-label="Petrol price per litre over time"></canvas></div>
+  <h2>Fill-ups</h2>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>€/L</th><th>Litres</th><th>Total</th><th>Odometer</th><th>Km driven</th><th>L/100km</th></tr></thead><tbody id="pRows"></tbody></table></div>
+</section>
+
+<section id="v-savings">
+  <div style="margin-top:16px">
+    <div class="mute">Total saved</div>
+    <div class="big" id="sTotal">€0</div>
+    <div class="mute" id="sMonth" style="margin-top:6px"></div>
+  </div>
+  <div class="stats" id="sCards"></div>
+  <form class="card" id="wForm" autocomplete="off">
+    <h2 style="margin-top:0;font-size:22px">Take money out of savings</h2>
+    <div class="row2">
+      <label class="f"><span>Date</span><input type="date" id="wDate" required></label>
+      <label class="f"><span>Amount (€)</span><input type="number" id="wAmt" inputmode="decimal" step="0.01" min="0" required></label>
+    </div>
+    <div class="grp"><span>From</span><div class="seg" id="wCards"></div></div>
+    <button class="ghost" type="submit" style="width:100%">Record withdrawal</button>
+  </form>
+  <form class="card" id="balForm" autocomplete="off">
+    <h2 style="margin-top:0;font-size:22px">Set real balances</h2>
+    <p class="small mute">Type what each savings account holds right now. The app adds an adjustment so the totals match. Adjustments don't count as saved or spent.</p>
+    <div class="row2" id="balInputs"></div>
+    <button class="ghost" type="submit" style="width:100%">Update balances</button>
+  </form>
+  <h2>Savings this month</h2>
+  <div id="sList"></div>
+</section>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+{
+const CATS=[
+ ["Fixed costs","#9fdcb7"],["Food","#ffd166"],["Petrol","#f4a261"],["Spain","#e76f51"],["Leisure","#c77dff"],
+ ["Subscriptions","#4cc9f0"],["Travel","#90e0ef"],["Health/Car insurance","#ff8fa3"],["Education","#b8c0ff"],
+ ["Investment","#7fb7a0"],["Savings","#d9f2b4"]];
+const COL=Object.fromEntries(CATS);
+const CATNAMES=CATS.map(c=>c[0]);
+const CARDS=["Revolut","Bunq","ING","Cash"];
+const NOSPEND=["Savings","Investment"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>(n<0?"−":"")+"€"+Math.abs(Math.round(n*100)/100).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const dmy=s=>s.split("-").reverse().join("/");
+const mkey=s=>s.slice(0,7);
+const mname=k=>{const [y,m]=k.split("-");return new Date(+y,+m-1,1).toLocaleString("en-GB",{month:"long",year:"numeric"})};
+const shiftM=(k,d)=>{const [y,m]=k.split("-").map(Number);const t=new Date(y,m-1+d,1);return t.getFullYear()+"-"+pad(t.getMonth()+1)};
+const num=s=>{s=String(s??"").replace(/[€\s\u00a0]/g,"");if(!s)return NaN;const c=s.lastIndexOf(","),d=s.lastIndexOf(".");
+  if(c>-1&&d>-1)s=c>d?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");else if(c>-1)s=s.replace(",",".");return parseFloat(s)};
+
+let tx=[];let month=mkey(today());let view="overview";let catSel="";let editId=null;let incEdit=null;
+let store=null;
+const charts={};
+
+/* ---------- storage ---------- */
+function setStatus(t){$("status").textContent=t}
+addEventListener("online",()=>setStatus(""));addEventListener("offline",()=>setStatus("Offline — everything still saves on this iPhone."));
+function localStore(){
+  const K="pf-tx-v1";
+  try{tx=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){tx=[]}
+  const w=()=>{try{localStorage.setItem(K,JSON.stringify(tx))}catch(e){}};
+  store={save:t=>{const i=tx.findIndex(x=>x.id===t.id);i>=0?tx[i]=t:tx.push(t);w();render()},del:id=>{tx=tx.filter(x=>x.id!==id);w();render()}};
+  setStatus(navigator.onLine?"":"Offline — everything still saves on this iPhone.");render();
+}
+function boot(){
+  localStore();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+
+/* ---------- helpers ---------- */
+let SAL={};const START=25;
+function prep(){SAL={};for(const t of tx){if(t.cat!=="Income")continue;const d=+t.date.slice(8,10);if(d>=22&&d<=25){const k=mkey(t.date);if(!SAL[k]||d<SAL[k])SAL[k]=d}}}
+const startDay=k=>SAL[k]||START;
+const CYCLE=["Fixed costs","Health/Car insurance","Income"];
+const bmonth=t=>t.bm||(!CYCLE.includes(t.cat)?mkey(t.date):+t.date.slice(8,10)>=startDay(mkey(t.date))?shiftM(mkey(t.date),1):mkey(t.date));
+const bmOfDate=(s,c)=>bmonth({date:s,cat:c});
+const inMonth=k=>tx.filter(t=>bmonth(t)===k);
+function range(k){const p=shiftM(k,-1),[py,pm]=p.split("-").map(Number),[y,m]=k.split("-").map(Number);
+  const a=new Date(py,pm-1,startDay(p)),b=new Date(y,m-1,startDay(k)-1),f=d=>d.getDate()+" "+d.toLocaleString("en-GB",{month:"short"});return f(a)+" – "+f(b)}
+const isExp=t=>CATNAMES.includes(t.cat);
+const spendOf=l=>l.filter(t=>isExp(t)&&!t.adj&&!NOSPEND.includes(t.cat)).reduce((s,t)=>s+t.amt,0);
+const sumCat=(l,c)=>l.filter(t=>t.cat===c&&!t.adj).reduce((s,t)=>s+t.amt,0);
+const incOf=l=>sumCat(l,"Income");
+function toast(m,bad){const e=$("toast");e.textContent=m;e.style.background=bad?"var(--bad)":"var(--acc)";e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2000)}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const actions=`<div class="act"><button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button></div>`;
+
+/* ---------- views ---------- */
+const VIEWS=["overview","add","balance","income","history","investment","petrol","savings"];
+function setView(v){
+  if(!VIEWS.includes(v))v="overview";
+  view=v;
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+  render();
+}
+addEventListener("hashchange",()=>setView(location.hash.slice(1)));
+
+function render(){
+  prep();$("mlabel").textContent=mname(month);$("mrange").textContent="Fixed + insurance: "+range(month);
+  ({overview:rOverview,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
+}
+function chart(id,cfg){if(!window.Chart)return;if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),cfg)}
+const gridC="rgba(169,196,181,.15)";
+if(window.Chart){Chart.defaults.color="#a9c4b5";Chart.defaults.font.family="Inter, system-ui, sans-serif"}
+
+function rOverview(){
+  const cur=inMonth(month),prev=inMonth(shiftM(month,-1));
+  const s=spendOf(cur),p=spendOf(prev),inc=incOf(cur);
+  $("spent").textContent=eur(s);
+  $("delta").textContent="Spent "+eur(s)+" in "+mname(month)+(p?" · "+(s>=p?"▲ ":"▼ ")+eur(Math.abs(s-p))+" vs "+mname(shiftM(month,-1)).split(" ")[0]:"");
+  $("fInc").textContent=eur(inc);
+  const left=CARDS.reduce((a,c)=>a+acctBal(c),0),l=$("acctTot");l.textContent=eur(left);l.className="big "+(left<0?"neg":"");
+  $("fSaved").textContent=eur(sumCat(cur,"Savings"));
+  $("fInv").textContent=eur(sumCat(cur,"Investment"));
+  const vals=CATS.map(([c])=>sumCat(cur,c));
+  const max=Math.max(1,...vals);
+  $("tiles").innerHTML=CATS.map(([c,col],i)=>`<button class="tile" data-c="${esc(c)}"><span class="small mute"><i style="background:${col}"></i>${esc(c)}</span><b>${eur(vals[i])}</b><div class="bar"><span style="width:${Math.max(0,vals[i])/max*100}%;background:${col}"></span></div></button>`).join("");
+  const nz=CATS.map((c,i)=>[c[0],c[1],vals[i]]).filter(x=>x[2]>0);
+  chart("cDonut",{type:"doughnut",data:{labels:nz.map(x=>x[0]),datasets:[{data:nz.map(x=>x[2]),backgroundColor:nz.map(x=>x[1]),borderColor:"#0f1a15",borderWidth:3}]},
+    options:{cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+": "+eur(c.raw)}}},
+      onClick:(e,el)=>{if(el.length)goCat(nz[el[0].index][0])}}});
+  const keys=[...Array(12)].map((_,i)=>shiftM(month,i-11));
+  const ds=CATS.filter(([c])=>!NOSPEND.includes(c)).map(([c,col])=>({label:c,data:keys.map(k=>sumCat(inMonth(k),c)),backgroundColor:col,stack:"s"}));
+  chart("cMonths",{type:"bar",data:{labels:keys.map(k=>mname(k).slice(0,3)),datasets:ds},
+    options:{maintainAspectRatio:false,scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:gridC},ticks:{callback:v=>"€"+v}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+": "+eur(c.raw)}}},
+      onClick:(e,el)=>{if(el.length){month=keys[el[0].index];render()}}}});
+}
+function goCat(c){catSel=c;$("catFilter").value=c;location.hash="history"}
+$("tiles").addEventListener("click",e=>{const b=e.target.closest(".tile");if(b)goCat(b.dataset.c)});
+
+function txRow(t,label,sub,sign){if(bmonth(t)!==mkey(t.date))sub+=" · counts in "+mname(bmonth(t)).split(" ")[0];return `<div class="tx" data-id="${esc(t.id)}"><i style="background:${COL[t.cat]||"var(--acc)"}"></i>
+  <div><div class="d">${esc(label)}</div><div class="small mute">${esc(sub)}</div></div>
+  <div><div class="amt">${sign||""}${eur(t.amt)}</div>${actions}</div></div>`}
+
+function rHistory(){
+  const q=$("q").value.trim().toLowerCase();catSel=$("catFilter").value;
+  const list=inMonth(month).filter(isExp).filter(t=>(!catSel||t.cat===catSel)&&(!q||(t.desc||"").toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
+  $("sum").textContent=list.length+" expenses · "+eur(list.reduce((s,t)=>s+t.amt,0));
+  $("list").innerHTML=list.length?list.map(t=>txRow(t,t.desc||t.cat,dmy(t.date)+" · "+t.cat+" · "+t.card)).join(""):`<p class="mute">Nothing here for ${esc(mname(month))} yet.</p>`;
+}
+$("q").addEventListener("input",rHistory);$("catFilter").addEventListener("change",rHistory);
+
+/* edit/delete anywhere */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;const row=b.closest("[data-id]");if(!row)return;const id=row.dataset.id;
+  if(b.dataset.a==="edit")startEdit(id);
+  if(b.dataset.a==="del"){if(b.classList.contains("warn")){store.del(id);toast("Deleted")}else{b.classList.add("warn");b.textContent="Tap to confirm";setTimeout(()=>{b.classList.remove("warn");b.textContent="Delete"},3000)}}
+});
+
+/* ---------- balance ---------- */
+function monthStats(k){const l=inMonth(k);const inc=incOf(l),sp=spendOf(l),sv=sumCat(l,"Savings"),iv=sumCat(l,"Investment");return {k,inc,sp,left:inc-sp,sv,iv,free:inc-sp-sv-iv}}
+function rBalance(){
+  rAccts();
+  const m=monthStats(month);
+  const b=$("bLeft");b.textContent=eur(m.left);b.className="big "+(m.left<0?"neg":"pos");
+  $("bSub").textContent=m.inc?Math.round(m.left/m.inc*100)+"% of your income is left after spending":"Add your income for "+mname(month)+" in the Income tab";
+  $("bInc").textContent=eur(m.inc);$("bSp").textContent=eur(m.sp);$("bSI").textContent=eur(m.sv+m.iv);
+  const f=$("bFree");f.textContent=eur(m.free);f.className=m.free<0?"neg":"";
+  const ks=[...new Set(tx.map(bmonth))];if(!ks.includes(month))ks.push(month);ks.sort().reverse();
+  const rows=ks.map(monthStats);
+  const cl=v=>v<0?"neg":"";
+  $("bRows").innerHTML=rows.map(r=>`<tr data-m="${r.k}" class="${r.k===month?"sel":""}" style="cursor:pointer"><td>${esc(mname(r.k))}</td><td>${eur(r.inc)}</td><td>${eur(r.sp)}</td><td class="${r.left<0?"neg":"pos"}">${eur(r.left)}</td><td>${eur(r.sv)}</td><td>${eur(r.iv)}</td><td class="${cl(r.free)}">${eur(r.free)}</td></tr>`).join("");
+  const T=rows.reduce((a,r)=>{for(const x of["inc","sp","left","sv","iv","free"])a[x]+=r[x];return a},{inc:0,sp:0,left:0,sv:0,iv:0,free:0});
+  $("bFoot").innerHTML=`<tr><td>All months</td><td>${eur(T.inc)}</td><td>${eur(T.sp)}</td><td class="${T.left<0?"neg":"pos"}">${eur(T.left)}</td><td>${eur(T.sv)}</td><td>${eur(T.iv)}</td><td class="${cl(T.free)}">${eur(T.free)}</td></tr>`;
+  const keys=[...Array(12)].map((_,i)=>shiftM(month,i-11)),st=keys.map(monthStats);
+  chart("cBal",{data:{labels:keys.map(k=>mname(k).slice(0,3)),datasets:[
+    {type:"line",label:"Left",data:st.map(s=>s.left),borderColor:"#ffffff",backgroundColor:"#ffffff",tension:.3,pointRadius:3,order:0},
+    {type:"bar",label:"Income",data:st.map(s=>s.inc),backgroundColor:"#9fdcb7",order:1},
+    {type:"bar",label:"Spent",data:st.map(s=>s.sp),backgroundColor:"#ff9b8f",order:1}]},
+    options:{maintainAspectRatio:false,scales:{x:{grid:{display:false}},y:{grid:{color:gridC},ticks:{callback:v=>"€"+v}}},
+      plugins:{legend:{labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+eur(c.raw)}}},
+      onClick:(e,el)=>{if(el.length){month=keys[el[0].index];render()}}}});
+}
+$("bRows").addEventListener("click",e=>{const r=e.target.closest("tr[data-m]");if(r){month=r.dataset.m;render();scrollTo({top:0})}});
+
+/* ---------- income ---------- */
+function rIncome(){
+  const l=inMonth(month).filter(t=>t.cat==="Income").sort((a,b)=>b.date.localeCompare(a.date));
+  $("iTotal").textContent=eur(incOf(l));
+  const y=month.slice(0,4);$("iYear").textContent=eur(incOf(tx.filter(t=>bmonth(t).startsWith(y))))+" in "+y+" so far";
+  $("iMonthName").textContent=mname(month);
+  $("iList").innerHTML=l.length?l.map(t=>txRow(t,t.desc||"Income",dmy(t.date)+" · "+t.card,"+")).join(""):`<p class="mute">No income recorded for ${esc(mname(month))}.</p>`;
+}
+function resetInc(){incEdit=null;$("iForm").reset();$("iDate").value=today();$("iTitle").textContent="Add income";fillBm("iBm",$("iDate").value,"");$("iBtn").textContent="Save income";$("iCancel").style.display="none";iCard="Bunq";syncICard()}
+$("iForm").addEventListener("submit",e=>{e.preventDefault();const a=num($("iAmt").value);if(!(a>0)){toast("Enter an amount",1);return}
+  const t={id:incEdit||newId(),date:$("iDate").value||today(),amt:a,desc:$("iSrc").value.trim()||"Salary",card:iCard,cat:"Income"};
+  if($("iBm").value)t.bm=$("iBm").value;
+  prep();store.save(t);month=bmonth(t);toast(incEdit?"Income updated":"Income saved · "+eur(a));resetInc()});
+$("iCancel").addEventListener("click",resetInc);
+
+/* ---------- investment ---------- */
+function rInvest(){
+  const all=tx.filter(t=>t.cat==="Investment").sort((a,b)=>b.date.localeCompare(a.date));
+  const tot=all.reduce((s,t)=>s+t.amt,0),fees=all.reduce((s,t)=>s+(t.fees||0),0);
+  $("vTotal").textContent=eur(tot);$("vInv").textContent=eur(tot-fees);$("vFees").textContent=eur(fees);$("vN").textContent=all.length;
+  $("vMonth").textContent=eur(sumCat(inMonth(month),"Investment"))+" in "+mname(month);
+  const by={};for(const t of all){const k=(t.desc||"Other").trim();const h=by[k]||(by[k]={sh:0,inv:0,fees:0,cost:0});h.sh+=t.shares||0;h.inv+=t.invested??(t.amt-(t.fees||0));h.fees+=t.fees||0;h.cost+=t.amt}
+  const hs=Object.entries(by).sort((a,b)=>b[1].cost-a[1].cost);
+  $("vHold").innerHTML=hs.map(([k,h])=>`<tr><td>${esc(k)}</td><td>${h.sh?+h.sh.toFixed(4):"–"}</td><td>${h.sh?eur(h.inv/h.sh):"–"}</td><td>${eur(h.inv)}</td><td>${eur(h.fees)}</td><td>${eur(h.cost)}</td></tr>`).join("")||`<tr><td colspan="6" class="mute">No purchases yet.</td></tr>`;
+  const pal=["#9fdcb7","#ffd166","#4cc9f0","#c77dff","#f4a261","#ff8fa3","#90e0ef","#b8c0ff","#e76f51","#d9f2b4"];
+  chart("cInv",{type:"doughnut",data:{labels:hs.map(h=>h[0]),datasets:[{data:hs.map(h=>h[1].cost),backgroundColor:hs.map((_,i)=>pal[i%pal.length]),borderColor:"#0f1a15",borderWidth:3}]},options:{cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+": "+eur(c.raw)}}}}});
+  $("vList").innerHTML=all.length?all.map(t=>txRow(t,t.desc||"Investment",dmy(t.date)+(t.shares?` · ${+t.shares} sh @ ${eur(t.price||0)}`:"")+(t.fees?` · fees ${eur(t.fees)}`:"")+(t.adj?" · held before the app":"")+(t.card?" · "+t.card:""))).join(""):`<p class="mute">No purchases yet.</p>`;
+}
+
+/* ---------- petrol ---------- */
+function fuelRows(){
+  const f=tx.filter(t=>t.cat==="Petrol"&&t.ppl>0).sort((a,b)=>a.date.localeCompare(b.date)||(a.km||0)-(b.km||0));
+  let last=null;
+  return f.map(t=>{const L=t.amt/t.ppl;let dist=null,per=null;if(t.km&&last&&last.km&&t.km>last.km){dist=t.km-last.km;per=L/dist*100}if(t.km)last=t;return {...t,L,dist,per}});
+}
+function rPetrol(){
+  const rows=fuelRows(),m=rows.filter(r=>bmonth(r)===month);
+  const L=m.reduce((s,r)=>s+r.L,0),cost=m.reduce((s,r)=>s+r.amt,0),dist=m.reduce((s,r)=>s+(r.dist||0),0);
+  const wp=rows.filter(r=>r.per),avgPer=wp.length?wp.reduce((s,r)=>s+r.L,0)/wp.reduce((s,r)=>s+r.dist,0)*100:null;
+  const stats=[["Spent on petrol",eur(sumCat(inMonth(month),"Petrol"))],["Litres",L?L.toFixed(1):"–"],["Avg €/L",L?eur(cost/L):"–"],["Km driven",dist?dist.toLocaleString("en-GB"):"–"],["€ per km",dist?eur(cost/dist):"–"],["L/100km (all time)",avgPer?avgPer.toFixed(1):"–"]];
+  $("pStats").innerHTML=stats.map(([a,b])=>`<div class="stat"><span class="small mute">${a}</span><b>${b}</b></div>`).join("");
+  $("pRows").innerHTML=rows.slice().reverse().map(r=>`<tr><td>${esc(dmy(r.date))}</td><td>€${r.ppl.toFixed(3)}</td><td>${r.L.toFixed(1)}</td><td>${eur(r.amt)}</td><td>${r.km?Number(r.km).toLocaleString("en-GB"):"–"}</td><td>${r.dist?r.dist.toLocaleString("en-GB"):"–"}</td><td>${r.per?r.per.toFixed(1):"–"}</td></tr>`).join("")||`<tr><td colspan="7" class="mute">No fill-ups with a price per litre yet.</td></tr>`;
+  chart("cFuel",{type:"line",data:{labels:rows.map(r=>dmy(r.date).slice(0,5)),datasets:[{data:rows.map(r=>r.ppl),borderColor:"#9fdcb7",backgroundColor:"rgba(159,220,183,.15)",fill:true,tension:.3,pointRadius:4}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>"€"+c.raw.toFixed(3)+"/L"}}},scales:{x:{grid:{display:false}},y:{grid:{color:gridC},ticks:{callback:v=>"€"+v.toFixed(2)}}}}});
+}
+
+/* ---------- savings ---------- */
+function rSavings(){
+  const sv=tx.filter(t=>t.cat==="Savings");
+  $("sTotal").textContent=eur(sv.reduce((s,t)=>s+t.amt,0));
+  const m=sv.filter(t=>bmonth(t)===month);
+  $("sMonth").textContent=eur(m.filter(t=>!t.adj).reduce((s,t)=>s+t.amt,0))+" saved in "+mname(month);
+  CARDS.forEach(c=>{const el=$("bal-"+c);if(el&&document.activeElement!==el)el.value=sv.filter(t=>t.card===c).reduce((s,t)=>s+t.amt,0).toFixed(2)});
+  $("sCards").innerHTML=CARDS.map(c=>`<div class="stat"><span class="small mute">${c}</span><b>${eur(sv.filter(t=>t.card===c).reduce((s,t)=>s+t.amt,0))}</b></div>`).join("");
+  $("sList").innerHTML=m.length?m.sort((a,b)=>b.date.localeCompare(a.date)).map(t=>txRow(t,t.desc||(t.amt<0?"Withdrawal":"Saved"),dmy(t.date)+" · "+t.card,t.amt<0?"":"+")).join(""):`<p class="mute">No savings entries this month.</p>`;
+}
+
+/* ---------- add form ---------- */
+let card="Revolut",cat="Food",wCard="Revolut",iCard="Bunq";
+function seg(el,items,get,set){el.innerHTML=items.map(x=>`<button type="button" data-x="${esc(x)}">${esc(x)}</button>`).join("");
+  const sync=()=>el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.x===get()));
+  el.addEventListener("click",e=>{const b=e.target.closest("button");if(b){set(b.dataset.x);sync()}});sync();return sync}
+const syncCard=seg($("cards"),CARDS,()=>card,v=>card=v);
+const syncCat=seg($("cats"),CATNAMES,()=>cat,v=>{cat=v;extras();if($("fBm").options.length)fillBm("fBm",$("fDate").value,$("fBm").value)});
+seg($("wCards"),CARDS,()=>wCard,v=>wCard=v);
+const syncICard=seg($("iCards"),CARDS,()=>iCard,v=>iCard=v);
+$("catFilter").innerHTML+=CATNAMES.map(c=>`<option>${esc(c)}</option>`).join("");
+function extras(){
+  const inv=cat==="Investment";
+  $("fuelBox").style.display=cat==="Petrol"?"block":"none";
+  $("invBox").style.display=inv?"block":"none";
+  $("amtWrap").style.display=inv?"none":"block";
+  $("dateLbl").textContent=inv?"Purchase date":"When did I pay?";
+  $("descLbl").textContent=inv?"Company":"Description";
+  $("fDesc").placeholder=inv?"e.g. Vanguard S&P 500 ETF":"e.g. Albert Heijn";
+  litres();cost();
+}
+function litres(){const a=num($("fAmt").value),p=num($("fPpl").value);$("litres").textContent=a&&p?"≈ "+(a/p).toFixed(2)+" litres":""}
+let invTouched=false;
+function cost(){const sh=num($("fSh").value),px=num($("fPx").value);
+  if(!invTouched&&sh>0&&px>0)$("fInvTot").value=(sh*px).toFixed(2);
+  const c=(num($("fInvTot").value)||0)+(num($("fFees").value)||0);$("fCost").value=eur(c);return c}
+$("fAmt").addEventListener("input",litres);$("fPpl").addEventListener("input",litres);
+["fSh","fPx","fFees"].forEach(i=>$(i).addEventListener("input",cost));
+$("fInvTot").addEventListener("input",()=>{invTouched=$("fInvTot").value!=="";cost()});
+function resetForm(){editId=null;invTouched=false;$("form").reset();$("fDate").value=today();$("formTitle").textContent="New expense";fillBm("fBm",$("fDate").value,"");$("saveBtn").textContent="Save expense";$("cancelEdit").style.display="none";extras()}
+function startEdit(id){const t=tx.find(x=>x.id===id);if(!t)return;
+  if(t.cat==="Income"){incEdit=id;$("iDate").value=t.date;$("iAmt").value=t.amt;$("iSrc").value=t.desc||"";iCard=t.card;syncICard();fillBm("iBm",t.date,t.bm||"");$("iTitle").textContent="Edit income";$("iBtn").textContent="Save changes";$("iCancel").style.display="block";location.hash="income";scrollTo({top:0});return}
+  editId=id;
+  $("fDate").value=t.date;$("fAmt").value=Math.abs(t.amt);$("fDesc").value=t.desc||"";card=t.card;cat=t.cat;syncCard();syncCat();
+  $("fPpl").value=t.ppl||"";$("fKm").value=t.km||"";
+  $("fSh").value=t.shares||"";$("fPx").value=t.price||"";$("fFees").value=t.fees||"";$("fInvTot").value=t.invested??"";invTouched=t.invested!=null;
+  fillBm("fBm",t.date,t.bm||"");$("formTitle").textContent="Edit entry";$("saveBtn").textContent="Save changes";$("cancelEdit").style.display="block";extras();location.hash="add";scrollTo({top:0})}
+$("cancelEdit").addEventListener("click",()=>{resetForm();history.back()});
+$("form").addEventListener("submit",e=>{e.preventDefault();
+  const old=editId&&tx.find(x=>x.id===editId);
+  const t={id:editId||newId(),date:$("fDate").value||today(),desc:$("fDesc").value.trim(),card,cat};
+  if(cat==="Investment"){
+    const c=cost();if(!(c>0)){toast("Enter the total invested",1);return}
+    t.amt=c;t.invested=num($("fInvTot").value)||0;const f=num($("fFees").value),sh=num($("fSh").value),px=num($("fPx").value);
+    if(f>0)t.fees=f;if(sh>0)t.shares=sh;if(px>0)t.price=px;
+  }else{
+    const a=num($("fAmt").value);if(!(a>0)){toast("Enter an amount",1);return}
+    t.amt=old&&old.amt<0?-a:a;
+    if(cat==="Petrol"){const p=num($("fPpl").value),k=parseInt($("fKm").value);if(p>0)t.ppl=p;if(k>0)t.km=k}
+  }
+  if($("fBm").value)t.bm=$("fBm").value;
+  if(old&&old.adj)t.adj=true;
+  store.save(t);month=bmonth(t);toast(editId?"Updated":"Saved · "+cat+" "+eur(t.amt));
+  const wasEdit=!!editId;resetForm();if(wasEdit)history.back();
+});
+$("wForm").addEventListener("submit",e=>{e.preventDefault();const a=num($("wAmt").value);if(!(a>0))return;
+  store.save({id:newId(),date:$("wDate").value||today(),amt:-a,desc:"Withdrawal",card:wCard,cat:"Savings"});$("wForm").reset();$("wDate").value=today();toast("Withdrawal recorded")});
+
+/* ---------- account balances ---------- */
+function acctBal(c){let b=0;for(const t of tx){if(t.card!==c)continue;
+  if(t.cat==="Opening"||t.cat==="Income")b+=t.amt;else if(t.cat==="Savings")continue;else if(isExp(t)&&!t.adj)b-=t.amt}return b}
+function rAccts(){const v=CARDS.map(c=>[c,acctBal(c)]),tot=v.reduce((s,x)=>s+x[1],0);
+  $("accts").innerHTML=`<div class="stat"><span class="small mute">Total</span><b class="${tot<0?"neg":"pos"}">${eur(tot)}</b></div>`+v.map(([c,b])=>`<div class="stat"><span class="small mute">${esc(c)}</span><b class="${b<0?"neg":""}">${eur(b)}</b></div>`).join("");
+  CARDS.forEach(c=>{const el=$("open-"+c);if(el&&document.activeElement!==el)el.value=acctBal(c).toFixed(2)})}
+$("openInputs").innerHTML=CARDS.map(c=>`<label class="f"><span>${esc(c)} (€)</span><input type="number" id="open-${esc(c)}" inputmode="decimal" step="0.01"></label>`).join("");
+$("openForm").addEventListener("submit",e=>{e.preventDefault();let n=0;
+  CARDS.forEach(c=>{const v=num($("open-"+c).value);if(isNaN(v))return;const d=Math.round((v-acctBal(c))*100)/100;
+    if(Math.abs(d)>=0.01){store.save({id:newId(),date:today(),amt:d,desc:"Account correction",card:c,cat:"Opening",adj:true});n++}});
+  toast(n?"Accounts updated":"Already matching")});
+
+/* ---------- balance adjustment ---------- */
+$("balInputs").innerHTML=CARDS.map(c=>`<label class="f"><span>${esc(c)} (€)</span><input type="number" id="bal-${esc(c)}" inputmode="decimal" step="0.01"></label>`).join("");
+$("balForm").addEventListener("submit",e=>{e.preventDefault();const sv=tx.filter(t=>t.cat==="Savings");let n=0;
+  CARDS.forEach(c=>{const v=num($("bal-"+c).value);if(isNaN(v))return;const cur=sv.filter(t=>t.card===c).reduce((s,t)=>s+t.amt,0),d=Math.round((v-cur)*100)/100;
+    if(Math.abs(d)>=0.01){store.save({id:newId(),date:today(),amt:d,desc:"Balance adjustment",card:c,cat:"Savings",adj:true});n++}});
+  toast(n?"Balances updated":"Already matching")});
+
+/* ---------- month override ---------- */
+function fillBm(id,date,val){const el=$(id),c=mkey(date||today()),auto=bmOfDate(date||today(),id==="iBm"?"Income":cat);
+  el.innerHTML=`<option value="">Automatic (${esc(mname(auto))})</option>`+[shiftM(c,-1),c,shiftM(c,1)].map(k=>`<option value="${k}">${esc(mname(k))}</option>`).join("");
+  el.value=[...el.options].some(o=>o.value===val)?val:""}
+$("fDate").addEventListener("change",()=>fillBm("fBm",$("fDate").value,$("fBm").value));
+$("iDate").addEventListener("change",()=>fillBm("iBm",$("iDate").value,$("iBm").value));
+
+/* ---------- category names (English or Spanish) ---------- */
+const CMAP={"ocio":"Leisure","gastos fijos":"Fixed costs","fixed":"Fixed costs","comida":"Food","gasolina":"Petrol","españa":"Spain","espana":"Spain","suscripciones":"Subscriptions","viajes":"Travel","inversión":"Investment","inversion":"Investment","educación":"Education","educacion":"Education","health/car insurance":"Health/Car insurance","ahorro":"Savings","ahorros":"Savings","income":"Income","ingreso":"Income","ingresos":"Income","salary":"Income","nómina":"Income","nomina":"Income"};
+const toCat=s=>{s=(s||"").trim().toLowerCase();if(!s)return null;const hit=CMAP[s]||CATNAMES.find(c=>c.toLowerCase()===s);if(hit)return hit;
+  if(/hous|rent|alquiler|vivienda|huur|fixed|fijo|bill|factura/.test(s))return "Fixed costs";if(/educa|knowledge|course|curso/.test(s))return "Education";
+  if(/insur|seguro|tax|impuesto|health/.test(s))return "Health/Car insurance";if(/subscr|suscrip/.test(s))return "Subscriptions";
+  if(/invest|inver/.test(s))return "Investment";if(/sav|ahorr/.test(s))return "Savings";if(/petrol|gasol|fuel|benzine/.test(s))return "Petrol";
+  if(/food|comida|super/.test(s))return "Food";if(/travel|viaj/.test(s))return "Travel";if(/spain|españa|espana/.test(s))return "Spain";
+  if(/ocio|leisure|fun|entertain|shopping|crossfit|gym/.test(s))return "Leisure";if(/income|salar|ingres|nomina|nómina/.test(s))return "Income";return null};
+const toCard=s=>CARDS.find(x=>x.toLowerCase()===(s||"").trim().toLowerCase())||"Cash";
+const MON={jan:1,ene:1,feb:2,mar:3,apr:4,abr:4,may:5,mei:5,jun:6,jul:7,aug:8,ago:8,sep:9,set:9,oct:10,okt:10,nov:11,dec:12,dic:12};
+function pDate(s){s=(s||"").trim();const w=s.match(/^(\d{1,2})[\s.\-\/]+([A-Za-zé]{3,})\.?[\s.\-\/,]+(\d{2,4})/);
+  if(w){const mo=MON[w[2].toLowerCase().slice(0,3)];if(mo){const y=w[3].length===2?"20"+w[3]:w[3];return y+"-"+pad(mo)+"-"+pad(w[1])}}let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+pad(m[2])+"-"+pad(m[3]);m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+pad(m[2])+"-"+pad(m[1])}return null}
+
+/* ---------- Shortcut paste ---------- */
+function fromShortcut(line){
+  const p=line.split("|").map(x=>x.trim());if((p[0]||"").toUpperCase()!=="PF")return null;
+  let sid=null;if(/^\d{12,14}$/.test(p[p.length-1]||"")&&p.length>6)sid="sc-"+p.pop();
+  const [,d,a,desc,c,ct,x1,x2,x3]=p;const date=pDate(d)||today(),amt=num(a),category=toCat(ct)||"Leisure";
+  if(!(amt>0))return null;
+  const t={id:sid||newId(),date,amt,desc:desc||"",card:toCard(c),cat:category};
+  if(category==="Petrol"){const pp=num(x1),k=parseInt(x2);if(pp>0)t.ppl=pp;if(k>0)t.km=k}
+  if(category==="Investment"){const sh=num(x1),px=num(x2),f=num(x3)||0;t.invested=amt;t.amt=amt+f;if(f>0)t.fees=f;if(sh>0)t.shares=sh;if(px>0)t.price=px}
+  return t;
+}
+$("quick").addEventListener("input",()=>{
+  const lines=$("quick").value.split(/\r?\n/).map(x=>x.trim()).filter(l=>/^PF\|/i.test(l));if(!lines.length)return;
+  const have=new Set(tx.map(t=>t.id));let saved=[],old=0,bad=0;
+  for(const l of lines){const t=fromShortcut(l);if(!t){bad++;continue}if(have.has(t.id)){old++;continue}have.add(t.id);store.save(t);saved.push(t)}
+  $("quick").value="";
+  if(saved.length){month=bmonth(saved[saved.length-1]);toast(saved.length>1?`Saved ${saved.length} entries`:`Saved · ${saved[0].cat} ${eur(saved[0].amt)}`);location.hash=saved.every(t=>t.cat==="Income")?"income":"overview"}
+  else toast(old?"Already saved — nothing new":"Couldn't read that entry",!old);
+  if(bad&&saved.length)setTimeout(()=>toast(`${bad} line(s) couldn't be read`,1),2100);
+});
+
+/* ---------- import / export ---------- */
+function splitLine(l,sep){const out=[];let cur="",q=false;for(const ch of l){if(ch==='"'){q=!q}else if(ch===sep&&!q){out.push(cur);cur=""}else cur+=ch}out.push(cur);return out.map(x=>x.trim())}
+function sepOf(l){const o=l.replace(/"[^"]*"/g,"");if(o.includes("\t"))return "\t";return (o.split(";").length>o.split(",").length)?";":","}
+function importText(text){
+  const tt=text.trim();if(tt.startsWith("{")){let b;try{b=JSON.parse(tt)}catch(e){return "That backup couldn't be read."}
+    if(!b||!Array.isArray(b.tx))return "That backup couldn't be read.";const have=new Set(tx.map(t=>t.id));let n=0;
+    for(const t of b.tx){if(!t||!t.id||!t.date||have.has(t.id))continue;have.add(t.id);store.save(t);n++}
+    return `Restored ${n} entries`+(b.tx.length-n?`, ${b.tx.length-n} already in the app`:"")+".";}
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());if(!lines.length)return "Nothing to import.";
+  const sep=sepOf(lines.find(l=>/date|fecha|datum/i.test(l))||lines[0]);
+  let col={d:0,a:1,desc:2,card:3,cat:4};
+  const keys=[["d",/^(date|fecha|datum)/i],["a",/^(amount|importe|cantidad|bedrag|price|total)/i],["desc",/^(desc|concept|omschr)/i],["card",/(payment|paid|card|tarjeta|account|cuenta)/i],["cat",/^(categor)/i]];
+  let ok=0,bad=0,dup=0;const seen=new Set(tx.map(t=>t.date+"|"+t.amt.toFixed(2)+"|"+(t.desc||"").toLowerCase()));
+  for(const l of lines){const c=splitLine(l,sep);
+    if(c.some(x=>/^(date|fecha|datum)$/i.test(x))){const m={};c.forEach((h,i)=>{for(const [k,re] of keys)if(m[k]==null&&re.test(h))m[k]=i});if(m.d!=null&&m.a!=null)col={...col,...m};continue}
+    const date=pDate(c[col.d]),amt=num(c[col.a]);
+    if(!date||!(amt>0)){bad++;continue}
+    const t={id:newId(),date,amt,desc:c[col.desc]||"",card:toCard(c[col.card]),cat:toCat(c[col.cat])||"Leisure"};
+    const k=t.date+"|"+t.amt.toFixed(2)+"|"+t.desc.toLowerCase();if(seen.has(k)){dup++;continue}
+    store.save(t);ok++}
+  return `Imported ${ok} rows`+(dup?`, ${dup} already in the app`:"")+(bad?`, skipped ${bad} (titles, totals or unreadable)`:"")+".";
+}
+$("importBtn").addEventListener("click",()=>{const m=importText($("csvIn").value);$("impMsg").textContent=m;if(/Imported [1-9]/.test(m))$("csvIn").value=""});
+$("csvFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{$("impMsg").textContent=importText(await f.text())}catch(err){$("impMsg").textContent="Couldn't read that file."}e.target.value=""});
+$("copyBtn").addEventListener("click",async()=>{
+  const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  const rows=[["Date","Amount","Description","Card","Category","Price per litre","Odometer","Shares","Price per share","Fees","Total invested"],...tx.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,t.amt.toFixed(2),q(t.desc),t.card,t.cat,t.ppl||"",t.km||"",t.shares||"",t.price||"",t.fees||"",t.invested??""])];
+  try{await navigator.clipboard.writeText(rows.map(r=>r.join(",")).join("\n"));toast("Copied "+tx.length+" rows")}catch(e){toast("Copy not allowed here",1)}
+});
+
+$("bkCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:"personal-finance",v:1,tx}));toast("Backup copied · "+tx.length+" entries")}catch(e){toast("Copy not allowed here",1)}});
+
+$("bkFile").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({app:"personal-finance",v:1,tx},null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Personal Finance backup "+today()+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
+$("pasteBtn").addEventListener("click",async()=>{try{const t=await navigator.clipboard.readText();if(!/PF\|/i.test(t)){toast("Nothing from the Shortcut to paste",1);return}$("quick").value=t;$("quick").dispatchEvent(new Event("input"))}catch(e){$("quick").focus();toast("Tap the box and choose Paste",1)}});
+
+/* ---------- month nav ---------- */
+$("prev").addEventListener("click",()=>{month=shiftM(month,-1);render()});
+$("next").addEventListener("click",()=>{month=shiftM(month,1);render()});
+
+$("fDate").value=today();$("wDate").value=today();$("iDate").value=today();extras();fillBm("fBm",today(),"");fillBm("iBm",today(),"");
+setView(location.hash.slice(1)||"overview");
+boot();
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
