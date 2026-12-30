@@ -13,7 +13,7 @@
       "binding": "DB",
       "database_name": "personal-finance",
       // Not a secret: it is useless without access to the Cloudflare account.
-      "database_id": "PEGAR-AQUI-EL-ID-DE-LA-BASE-DE-DATOS"
+      "database_id": "eddfeb67-89ed-4541-9ec0-eb9b2d9387bc"
     }
   ],
   "vars": {

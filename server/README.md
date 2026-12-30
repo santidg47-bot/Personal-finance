@@ -14,7 +14,7 @@ Cloudflare Worker con base de datos D1 que lee Revolut y bunq con Enable Banking
 1. Entra en <https://dash.cloudflare.com> y abre **Storage & databases → D1 SQL database**.
 2. Pulsa **Create Database**, nombre `personal-finance`, y **Create**.
 3. Copia el **Database ID** (letras y números con guiones). No es secreto.
-4. Ese ID va en `wrangler.jsonc`, en lugar de `PEGAR-AQUI-EL-ID-DE-LA-BASE-DE-DATOS`. El cambio tiene que estar en la rama `main` antes de seguir.
+4. Ese ID va en `database_id`, dentro de `wrangler.jsonc`, en la rama `main`. (Ya está puesto.)
 
 Las tablas se crean solas.
 
@@ -58,7 +58,7 @@ En su panel: **API applications** → los tres puntos de tu aplicación → edit
 Para renovar un permiso caducado, repite solo este paso. No se duplica nada.
 
 ### Si algo falla
-- **La publicación falla:** Worker → **Deployments → View build history**. Lo habitual es que el nombre no sea `personal-finance`, que falte `server` como Root directory o que no se haya puesto el ID de la base de datos.
+- **La publicación falla:** Worker → **Deployments → View build history**. Lo habitual es que el nombre no sea `personal-finance`, que falte `server` como Root directory o que el ID de la base de datos no sea el correcto.
 - **Saldos sin actualizar:** `GET /balances` indica el último error de cada cuenta. `ASPSP_RATE_LIMIT_EXCEEDED` se arregla solo a las 6 horas.
 - **Token perdido o visto por alguien:** crea otro en `/setup` y sustituye `APP_TOKEN` en Cloudflare.
 
