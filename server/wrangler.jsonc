@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must be the same name as the Worker in the Cloudflare dashboard.
+  "name": "personal-finance",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Wakes up every hour; each account is only read when 6 hours have passed.
+  "triggers": { "crons": ["17 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "personal-finance",
+      // Not a secret: it is useless without access to the Cloudflare account.
+      "database_id": "PEGAR-AQUI-EL-ID-DE-LA-BASE-DE-DATOS"
+    }
+  ],
+  "vars": {
+    // Only website allowed to call the API from a browser.
+    "APP_ORIGIN": "https://santidg47-bot.github.io"
+  },
+  "observability": { "enabled": true }
+  // Secrets (dashboard only, never here): EB_PRIVATE_KEY, EB_APP_ID, APP_TOKEN
+}
