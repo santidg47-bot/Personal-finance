@@ -1,10 +1,12 @@
 // Personal Finance service worker: keeps the app working without internet.
-const CACHE = "pf-v1";
+const CACHE = "pf-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 const EXTRA = [
   "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js",
   "https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&display=swap"
 ];
+
+const KEEP = [self.location.origin, "https://cdnjs.cloudflare.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"];
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -42,6 +44,9 @@ self.addEventListener("fetch", e => {
     })());
     return;
   }
+  // Bank data must always be fresh and never stay in the cache: only the app's own
+  // files, the chart library and the fonts are kept.
+  if (!KEEP.includes(new URL(r.url).origin)) return;
   e.respondWith((async () => {
     const hit = await caches.match(r);
     if (hit) return hit;

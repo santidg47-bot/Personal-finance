@@ -51,6 +51,7 @@ nav a.on{background:var(--acc);color:var(--accInk)}
   </div>
   <nav id="nav">
     <a href="#overview" data-v="overview">Overview</a>
+    <a href="#bank" data-v="bank">Bank<b id="bkBadge" hidden></b></a>
     <a href="#history" data-v="history">History</a>
     <a href="#balance" data-v="balance">Balance</a>
     <a href="#income" data-v="income">Income</a>
@@ -299,6 +300,40 @@ tr.sel td{background:var(--panel)}
   <div class="scroll"><table><thead><tr><th>Date</th><th>€/L</th><th>Litres</th><th>Total</th><th>Odometer</th><th>Km driven</th><th>L/100km</th></tr></thead><tbody id="pRows"></tbody></table></div>
 </section>
 
+<style>
+#bkBadge{display:inline-block;margin-left:6px;min-width:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:var(--accInk);font-size:12px;line-height:20px;text-align:center}
+#bkBadge[hidden]{display:none}
+.bk{padding:14px 0;border-bottom:1px solid var(--line)}
+.bk .h{display:flex;justify-content:space-between;gap:12px;font-weight:500}.bk .h span:first-child{overflow-wrap:anywhere}.bk .h span:last-child{white-space:nowrap;font-weight:600}
+.bk .go{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.bk .go select{flex:1 1 180px;min-height:44px}
+.bk .go button{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:transparent}
+.bk .go button.main{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+</style>
+<section id="v-bank">
+  <form class="card" id="bkSetup" autocomplete="off">
+    <h2 style="margin-top:0;font-size:22px">Connect your bank server</h2>
+    <p class="small mute">The address and the token stay only on this device.</p>
+    <label class="f"><span>Server address</span><input type="text" id="bkUrl" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://personal-finance.….workers.dev" required></label>
+    <label class="f"><span>Token (APP_TOKEN)</span><input type="password" id="bkTok" autocomplete="current-password" required></label>
+    <label class="f"><span>Bring bank payments since</span><input type="date" id="bkFrom" required></label>
+    <button class="ghost" type="submit" id="bkConnect" style="width:100%">Connect</button>
+  </form>
+  <div id="bkOn" hidden>
+    <div class="stats" id="bkAcc"></div>
+    <div id="bkPerm" class="small" style="margin-top:12px"></div>
+    <p id="bkMsg" class="small mute" role="status"></p>
+    <button class="ghost" type="button" id="bkSync" style="width:100%">Refresh now</button>
+    <h2>To sort</h2>
+    <p class="small mute">Choose a category and it counts in the app. "Own transfer" leaves it out, for money you move between your accounts.</p>
+    <button class="ghost" type="button" id="bkAll" style="width:100%" hidden></button>
+    <div id="bkList"></div>
+    <h2>Does the app match the bank?</h2>
+    <div id="bkCmp"></div>
+    <details class="box"><summary id="bkIgnT"></summary><div id="bkIgn"></div></details>
+    <details class="box"><summary>Disconnect</summary><p class="small mute">Removes the address and token from this device. Your entries stay.</p><button class="ghost" type="button" id="bkOff">Disconnect</button></details>
+  </div>
+</section>
+
 <section id="v-savings">
   <div style="margin-top:16px">
     <div class="mute">Total saved</div>
@@ -361,7 +396,8 @@ function localStore(){
   const K="pf-tx-v1";
   try{tx=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){tx=[]}
   const w=()=>{try{localStorage.setItem(K,JSON.stringify(tx))}catch(e){}};
-  store={save:t=>{const i=tx.findIndex(x=>x.id===t.id);i>=0?tx[i]=t:tx.push(t);w();render()},del:id=>{tx=tx.filter(x=>x.id!==id);w();render()}};
+  store={save:t=>{const i=tx.findIndex(x=>x.id===t.id);if(i>=0&&tx[i].bank&&!t.bank)t.bank=tx[i].bank;i>=0?tx[i]=t:tx.push(t);w();queueSave(t);render()},
+    del:id=>{const t=tx.find(x=>x.id===id);tx=tx.filter(x=>x.id!==id);w();queueDel(id,t);render()},write:w};
   setStatus(navigator.onLine?"":"Offline — everything still saves on this iPhone.");render();
 }
 function boot(){
@@ -388,7 +424,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const actions=`<div class="act"><button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button></div>`;
 
 /* ---------- views ---------- */
-const VIEWS=["overview","add","balance","income","history","investment","petrol","savings"];
+const VIEWS=["overview","bank","add","balance","income","history","investment","petrol","savings"];
 function setView(v){
   if(!VIEWS.includes(v))v="overview";
   view=v;
@@ -400,7 +436,7 @@ addEventListener("hashchange",()=>setView(location.hash.slice(1)));
 
 function render(){
   prep();$("mlabel").textContent=mname(month);$("mrange").textContent="Fixed + insurance: "+range(month);
-  ({overview:rOverview,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
+  bkBadge();({overview:rOverview,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
 }
 function chart(id,cfg){if(!window.Chart)return;if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),cfg)}
 const gridC="rgba(169,196,181,.15)";
@@ -690,13 +726,179 @@ $("pasteBtn").addEventListener("click",async()=>{try{const t=await navigator.cli
 
 $("sendOnline").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:"personal-finance",v:1,tx}));toast("Copied "+tx.length+" entries · paste them in the online app")}catch(e){toast("Copy not allowed here",1)}});
 
+/* ---------- bank server ---------- */
+// B: address, token and the last answer. Q: what the server doesn't know yet, kept until it confirms.
+const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const IGN="Ignored",BANKCARDS=["Revolut","Bunq"];
+let B=jget("pf-server-v1",null),Q={up:{},del:{},cat:{},...jget("pf-queue-v1",{})},bkBusy=false,bkFlushing=null,bkNote="",stamp=Date.now(),flushT;
+const pick={};
+const saveB=()=>jset("pf-server-v1",B),saveQ=()=>jset("pf-queue-v1",Q);
+const flushSoon=()=>{saveQ();clearTimeout(flushT);flushT=setTimeout(()=>flush().catch(()=>{}),1200)};
+function queueSave(t){if(!B)return;Q.up[t.id]=++stamp;delete Q.del[t.id];if(t.bank)Q.cat[t.bank]=t.cat;flushSoon()}
+function queueDel(id,t){if(!B)return;delete Q.up[id];Q.del[id]=1;if(t&&t.bank)Q.cat[t.bank]=IGN;flushSoon()}
+
+async function api(method,path,body,conn=B){
+  let r;const u=conn.url+path+(method==="GET"?(path.includes("?")?"&":"?")+"_="+Date.now():"");
+  try{r=await fetch(u,{method,cache:"no-store",headers:{Authorization:"Bearer "+conn.token,...(body?{"Content-Type":"application/json"}:{})},body:body&&JSON.stringify(body)})}
+  catch(e){throw Object.assign(new Error(navigator.onLine?"The server can't be reached. Check the address.":"Offline. The bank will update when you're back online."),{status:0})}
+  const d=await r.json().catch(()=>null);
+  if(!r.ok||!d)throw Object.assign(new Error(r.status===401?"The server doesn't accept that token.":(d&&d.message)||"The server answered with an error ("+r.status+")."),{status:r.status});
+  return d;
+}
+async function getAll(path,key,conn){const out=[];let next=null;do{const d=await api("GET",path+(next?"&after="+encodeURIComponent(next):""),null,conn);out.push(...d[key]);next=d.next}while(next);return out}
+
+/* One entry the server refuses must not hold back the rest, so a refused group is split. */
+async function upload(list){
+  try{await api("POST","/manual",{entries:list})}
+  catch(e){if(e.status!==400&&e.status!==413)throw e;if(list.length===1){console.warn("Entry not accepted by the server",list[0].id);return}
+    const m=list.length>>1;await upload(list.slice(0,m));await upload(list.slice(m))}
+}
+function flush(){return bkFlushing||(bkFlushing=(async()=>{
+  if(!B||!navigator.onLine)return;
+  const up=Object.entries(Q.up),byId=new Map(tx.map(t=>[t.id,t]));
+  for(let i=0;i<up.length;i+=200){const part=up.slice(i,i+200),l=part.map(([id])=>byId.get(id)).filter(Boolean);
+    if(l.length)await upload(l);for(const [id,n] of part)if(Q.up[id]===n)delete Q.up[id];saveQ()}
+  for(const id of Object.keys(Q.del)){await api("DELETE","/manual/"+encodeURIComponent(id));delete Q.del[id];saveQ()}
+  for(const [id,c] of Object.entries(Q.cat)){try{await api("PUT","/transactions/"+id+"/category",{category:c})}catch(e){if(e.status!==404&&e.status!==400)throw e}
+    const x=B&&(B.list||[]).find(t=>t.id===id);if(x)x.category=c;if(Q.cat[id]===c)delete Q.cat[id];saveQ()}
+  if(B)saveB();
+  if([Q.up,Q.del,Q.cat].some(o=>Object.keys(o).length))flushSoon(); // Something changed meanwhile.
+})().finally(()=>{bkFlushing=null}))}
+
+const cents=n=>Math.round(n*100),daysApart=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b))/864e5;
+const bkCat=t=>t.id in Q.cat?Q.cat[t.id]:t.category;
+const bkText=t=>t.counterparty||t.description||t.bank;
+const money=t=>t.currency==="EUR"?eur(t.amount):t.amount.toFixed(2)+" "+t.currency;
+/* The app keeps spending as positive; a refund is a negative expense. */
+const appAmt=(t,c,v)=>c==="Income"?v:-v;
+function addFromBank(t,c,v=t.amount){
+  const e={id:"bk-"+t.id,date:t.date,amt:Math.round(appAmt(t,c,v)*100)/100,desc:bkText(t),card:t.bank,cat:c,bank:t.id};
+  if(c==="Investment")e.invested=e.amt;return e}
+const sameMoney=(e,t)=>e.card===t.bank&&!e.adj&&e.cat!=="Opening"&&(e.cat==="Income")===(t.amount>0&&e.amt>0)&&cents(e.cat==="Income"?e.amt:-e.amt)===cents(t.amount);
+
+/* What is left to sort, each with the hand-written entry that looks the same or a category used before. */
+function inbox(){
+  const linked=new Set(tx.map(t=>t.bank).filter(Boolean)),used=new Set(),out={todo:[],pending:[],ignored:[]};if(!B)return out;
+  const free=tx.filter(e=>!e.bank&&BANKCARDS.includes(e.card)),past=new Map();
+  for(const e of tx)if(e.bank&&e.desc)past.set((e.amt>0===(e.cat!=="Income")?"-":"+")+e.desc.toLowerCase(),e.cat);
+  for(const t of B.list||[]){
+    if(linked.has(t.id))continue;
+    if(bkCat(t)===IGN){out.ignored.push(t);continue}
+    if(t.status!=="booked"){out.pending.push(t);continue}
+    const no=(B.no||{})[t.id];
+    const m=!no&&t.currency==="EUR"&&free.filter(e=>!used.has(e.id)&&sameMoney(e,t)&&daysApart(e.date,t.date)<=3).sort((a,b)=>daysApart(a.date,t.date)-daysApart(b.date,t.date))[0];
+    if(m)used.add(m.id);
+    out.todo.push({t,match:m||null,hint:past.get((t.amount<0?"-":"+")+bkText(t).toLowerCase())||""});
+  }
+  return out;
+}
+
+async function loadBank(){
+  if(!B||bkBusy)return;bkBusy=true;rBankTop();
+  try{
+    await flush();
+    const month1=new Date(Date.now()-35*864e5).toISOString().slice(0,10),open=inbox();
+    let since=[...open.todo.map(x=>x.t.date),...open.pending.map(t=>t.date),month1].sort()[0];
+    if(!B.full||since<B.from)since=B.from;
+    const [list,bal]=await Promise.all([getAll("/transactions?since="+since,"transactions"),api("GET","/balances")]);
+    if(!B)return;
+    B.list=list;B.acc=bal.accounts;B.perm=bal.permissions;B.at=Date.now();B.full=true;
+    adopt(since);bkNote="";saveB();
+  }catch(e){bkNote=e.message}
+  finally{bkBusy=false;render()}
+}
+/* Movements already sorted on the server but missing here (new phone), or whose reference the bank changed. */
+function adopt(since){
+  const ids=new Set(B.list.map(t=>t.id)),linked=new Set(tx.map(t=>t.bank).filter(Boolean)),lost=tx.filter(e=>e.bank&&!ids.has(e.bank)&&e.date>since);let n=0;
+  for(const t of B.list){
+    const c=bkCat(t);if(linked.has(t.id)||t.status!=="booked"||t.currency!=="EUR"||!c||c===IGN)continue;
+    const i=lost.findIndex(e=>sameMoney(e,t)&&daysApart(e.date,t.date)<=3);
+    if(i>=0){const e=lost.splice(i,1)[0];delete Q.cat[e.bank];e.bank=t.id;Q.up[e.id]=++stamp}
+    else{const e=addFromBank(t,c);if(tx.some(x=>x.id===e.id))continue;tx.push(e);Q.up[e.id]=++stamp}
+    linked.add(t.id);n++;
+  }
+  if(n){store.write();flushSoon()}
+}
+
+async function syncNow(){
+  if(!B||bkBusy)return;bkBusy=true;bkNote="Asking the banks…";rBankTop();let err="";
+  try{for(let i=0;i<15;i++){const r=await api("POST","/sync");
+    if(r.errors.length)err=r.errors.map(e=>e.bank+": "+(e.error==="ASPSP_RATE_LIMIT_EXCEEDED"?"too many requests today, it will update by itself later":e.error)).join(" · ");
+    if(!r.more)break}}
+  catch(e){err=e.message}
+  bkBusy=false;await loadBank();if(err){bkNote=err;rBankTop()}else if(!bkNote)toast("Bank updated");
+}
+
+function bkBadge(){const n=inbox().todo.length,b=$("bkBadge");b.hidden=!n;b.textContent=n;
+  const p=((B&&B.perm)||[]).filter(x=>daysLeft(x)<=14);
+  if(navigator.onLine)setStatus(p.map(x=>daysLeft(x)<=0?x.bank+" permission has ended. Renew it in the Bank tab.":x.bank+" permission ends in "+daysLeft(x)+" days. Renew it in the Bank tab.").join(" "))}
+const daysLeft=p=>p.status==="expired"?0:Math.max(0,Math.floor((Date.parse(p.valid_until)-Date.now())/864e5));
+function rBankTop(){
+  $("bkSync").disabled=bkBusy;$("bkSync").textContent=bkBusy?"Updating…":"Refresh now";if(!B)return;
+  const last=(B.acc||[]).map(a=>a.last_sync).filter(Boolean).sort()[0];
+  $("bkMsg").textContent=bkNote||(last?"Read from the bank: "+new Date(last).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"");
+}
+function rBank(){
+  $("bkSetup").hidden=!!B;$("bkOn").hidden=!B;rBankTop();
+  if(!B){if(!$("bkFrom").value)$("bkFrom").value=today().slice(0,8)+"01";return}
+  const {todo,pending,ignored}=inbox(),acc=B.acc||[];
+  $("bkAcc").innerHTML=acc.map(a=>`<div class="stat"><span class="small mute">${esc(a.bank)}${a.name?" · "+esc(a.name):""}${a.iban_last4?" · "+esc(a.iban_last4):""}</span><b>${a.balance==null?"–":a.currency==="EUR"?eur(a.balance):esc(a.balance.toFixed(2)+" "+a.currency)}</b>${a.error?`<span class="small neg">${esc(a.error)}</span>`:""}</div>`).join("");
+  $("bkPerm").innerHTML=(B.perm||[]).map(p=>{const d=daysLeft(p);return `<div class="${d<=14?"neg":"mute"}">${esc(p.bank)}: ${d?`permission until ${esc(dmy(p.valid_until.slice(0,10)))} (${d} days)`:"permission has ended"}${d<=14?` · <a style="color:inherit" href="${esc(B.url)}/connect" target="_blank" rel="noopener">Renew</a>`:""}</div>`}).join("");
+  const auto=todo.filter(x=>x.match||(x.hint&&x.t.currency==="EUR"));$("bkAll").hidden=auto.length<2;$("bkAll").textContent=`Accept all ${auto.length} suggestions`;
+  const opts=(t,sel)=>`<option value="">Category…</option>`+(t.amount>0?["Income"]:[]).concat(CATNAMES).map(c=>`<option value="${esc(c)}"${c===sel?" selected":""}>${esc(t.amount>0&&c!=="Income"?"Refund · "+c:c)}</option>`).join("")+`<option value="${IGN}"${sel===IGN?" selected":""}>Own transfer / leave out</option>`;
+  $("bkList").innerHTML=todo.slice().reverse().map(({t,match,hint})=>`<div class="bk" data-t="${esc(t.id)}"><div class="h"><span>${esc(bkText(t))}</span><span class="${t.amount>0?"pos":""}">${t.amount>0?"+":""}${esc(money(t))}</span></div>
+    <div class="small mute">${esc(dmy(t.date)+" · "+t.bank+(t.counterparty&&t.description&&t.description!==t.counterparty?" · "+t.description:""))}</div>
+    ${match?`<div class="small" style="margin-top:6px">You already noted: <b>${esc(match.desc||match.cat)}</b> · ${esc(match.cat)} · ${esc(dmy(match.date))}</div><div class="go"><button type="button" class="main" data-b="same">It's the same</button><button type="button" data-b="other">It's another one</button></div>`
+      :`<div class="go"><select aria-label="Category for ${esc(bkText(t))}">${opts(t,pick[t.id]??((bkCat(t))||hint))}</select><button type="button" class="main" data-b="add">Save</button></div>`}</div>`).join("")
+    ||`<p class="mute">Nothing to sort.</p>`;
+  if(pending.length)$("bkList").innerHTML+=`<p class="small mute" style="margin-top:16px">Still pending at the bank (you can sort them once they're final):</p>`+pending.slice().reverse().map(t=>`<div class="bk mute"><div class="h"><span>${esc(bkText(t))}</span><span>${esc(money(t))}</span></div><div class="small">${esc(dmy(t.date)+" · "+t.bank)}</div></div>`).join("");
+  const banks=BANKCARDS.filter(c=>acc.some(a=>a.bank===c&&a.currency==="EUR"&&a.balance!=null)),real=c=>acc.filter(a=>a.bank===c&&a.currency==="EUR"&&a.balance!=null).reduce((s,a)=>s+a.balance,0);
+  const off=banks.filter(c=>Math.abs(cents(real(c))-cents(acctBal(c)))>=1),wait=todo.length+pending.length;
+  $("bkCmp").innerHTML=banks.map(c=>`<div class="tx" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="d">${esc(c)}</div><div class="small mute">App: ${eur(acctBal(c))}</div></div><div class="amt ${off.includes(c)?"neg":"pos"}">${eur(real(c))}</div></div>`).join("")+
+    (!banks.length?"":!off.length?`<p class="small pos">The app and the bank agree.</p>`:wait?`<p class="small mute">Sort everything first${pending.length?" and wait for the pending payments":""}. Then you can match the app to the bank.</p>`:`<p class="small mute">This adds a correction that doesn't count as income or spending.</p><button class="ghost" type="button" id="bkFix" style="width:100%">Match the app to the bank</button>`);
+  if($("bkFix"))$("bkFix").onclick=()=>{for(const c of off)store.save({id:newId(),date:today(),amt:(cents(real(c))-cents(acctBal(c)))/100,desc:"Account correction",card:c,cat:"Opening",adj:true});toast("Accounts updated")};
+  $("bkIgnT").textContent=`Left out (${ignored.length})`;
+  $("bkIgn").innerHTML=ignored.slice().reverse().map(t=>`<div class="bk" data-t="${esc(t.id)}"><div class="h"><span>${esc(bkText(t))}</span><span>${esc(money(t))}</span></div><div class="small mute">${esc(dmy(t.date)+" · "+t.bank)}</div><div class="go"><button type="button" data-b="back">Bring back</button></div></div>`).join("")||`<p class="mute small">None.</p>`;
+}
+function sortOne(t,c){
+  if(c===IGN){Q.cat[t.id]=IGN;flushSoon();return true}
+  let v=t.amount;
+  if(t.currency!=="EUR"){const a=num(prompt(`How many euros was ${money(t)}?`)||"");if(!(a>0))return false;v=t.amount<0?-a:a}
+  const e=addFromBank(t,c,v);store.save(e);return e;
+}
+const linkTo=(e,t)=>store.save({...e,bank:t.id});
+$("v-bank").addEventListener("change",e=>{const r=e.target.closest(".bk[data-t]");if(r&&e.target.tagName==="SELECT")pick[r.dataset.t]=e.target.value});
+$("v-bank").addEventListener("click",e=>{const b=e.target.closest("button[data-b]");if(!b||!B)return;const id=b.closest("[data-t]").dataset.t,a=b.dataset.b;
+  if(a==="back"){Q.cat[id]=null;flushSoon();render();return}
+  const x=inbox().todo.find(x=>x.t.id===id);if(!x)return;
+  if(a==="other"){B.no={...B.no,[id]:1};saveB();render();return}
+  if(a==="same"){if(x.match){linkTo(x.match,x.t);toast("Linked")}return}
+  const c=b.parentNode.querySelector("select").value;if(!c){toast("Choose a category",1);return}
+  const done=sortOne(x.t,c);if(done){delete pick[id];render();toast(done===true?"Left out":"Saved · "+c+" "+eur(done.amt))}});
+$("bkAll").addEventListener("click",()=>{const l=inbox().todo.filter(x=>x.match||(x.hint&&x.t.currency==="EUR"));for(const x of l)x.match?linkTo(x.match,x.t):sortOne(x.t,x.hint);toast(l.length+" saved")});
+$("bkSync").addEventListener("click",syncNow);
+$("bkOff").addEventListener("click",()=>{if(!confirm("Disconnect the bank from this device?"))return;clearTimeout(flushT);B=null;Q={up:{},del:{},cat:{}};bkNote="";localStorage.removeItem("pf-server-v1");saveQ();setStatus("");render()});
+$("bkSetup").addEventListener("submit",async e=>{e.preventDefault();
+  let url;try{let v=$("bkUrl").value.trim();if(!/^https?:\/\//i.test(v))v="https://"+v;const u=new URL(v);if(u.protocol!=="https:"&&u.hostname!=="localhost")throw 0;url=u.origin}catch(x){toast("That address isn't valid",1);return}
+  const conn={url,token:$("bkTok").value.trim()},from=$("bkFrom").value,btn=$("bkConnect");btn.disabled=true;btn.textContent="Connecting…";
+  try{
+    await api("GET","/balances",null,conn);let n=0;
+    if(!tx.length){for(const t of await getAll("/manual?since=2000-01-01","manual",conn)){delete t.possible_duplicate_of;tx.push(t);n++}if(n)store.write()}
+    B={...conn,from,no:{},list:[]};Q={up:{},del:{},cat:{}};if(!n)for(const t of tx)Q.up[t.id]=++stamp;
+    saveB();saveQ();$("bkTok").value="";toast(n?`Connected · ${n} entries restored`:"Connected");await loadBank();
+  }catch(x){toast(x.message,1)}
+  btn.disabled=false;btn.textContent="Connect";
+});
+addEventListener("online",()=>loadBank());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&B&&Date.now()-(B.at||0)>3e5)loadBank()});
+
 /* ---------- month nav ---------- */
 $("prev").addEventListener("click",()=>{month=shiftM(month,-1);render()});
 $("next").addEventListener("click",()=>{month=shiftM(month,1);render()});
 
 $("fDate").value=today();$("wDate").value=today();$("iDate").value=today();extras();fillBm("fBm",today(),"");fillBm("iBm",today(),"");
 setView(location.hash.slice(1)||"overview");
-boot();
+boot();loadBank();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
 </script>

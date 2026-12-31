@@ -82,7 +82,8 @@ Todas llevan `Authorization: Bearer APP_TOKEN` y devuelven también:
 | `DELETE /manual/:id` | Borra un apunte |
 | `POST /sync` | Actualizar ahora. Repetir mientras `more` sea `true` |
 
-**Al conectar la app:** `sw.js` guarda para siempre todas las respuestas GET que no son de navegación. Hay que excluir las de este servidor o la app verá siempre los primeros datos.
+### Cómo lo usa la app
+La pestaña **Bank** pide la dirección y el token, que se quedan solo en ese dispositivo. Al clasificar un movimiento se crea un apunte normal en la app (campo `bank` = id del movimiento) y su categoría se guarda aquí; `Ignored` significa que se deja fuera, por ejemplo un traspaso propio. La app sube una copia de todos sus apuntes a `/manual` y los recupera si se conecta desde un dispositivo vacío.
 
 ## Pruebas
 
