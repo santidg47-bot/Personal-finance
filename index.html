@@ -442,6 +442,11 @@ function chart(id,cfg){if(!window.Chart)return;if(charts[id])charts[id].destroy(
 const gridC="rgba(169,196,181,.15)";
 if(window.Chart){Chart.defaults.color="#a9c4b5";Chart.defaults.font.family="Inter, system-ui, sans-serif"}
 
+/* share of the whole ring, written on every slice wide enough to hold it */
+const share=(v,sum)=>{const p=sum>0&&v>0?v/sum*100:0;return !p?"":p<1?"<1%":Math.round(p)+"%"};
+const pctLabels={id:"pctLabels",afterDatasetsDraw(ch){const d=ch.data.datasets[0].data,sum=d.reduce((a,b)=>a+b,0),x=ch.ctx;x.save();
+  x.font="600 13px Inter,system-ui,sans-serif";x.fillStyle="#0f1a15";x.textAlign="center";x.textBaseline="middle";
+  ch.getDatasetMeta(0).data.forEach((a,i)=>{if(d[i]/sum<.05)return;const c=a.tooltipPosition(true);x.fillText(share(d[i],sum),c.x,c.y)});x.restore()}};
 function rOverview(){
   const cur=inMonth(month),prev=inMonth(shiftM(month,-1));
   const s=spendOf(cur),p=spendOf(prev),inc=incOf(cur);
@@ -452,11 +457,11 @@ function rOverview(){
   $("fSaved").textContent=eur(sumCat(cur,"Savings"));
   $("fInv").textContent=eur(sumCat(cur,"Investment"));
   const vals=CATS.map(([c])=>sumCat(cur,c));
-  const max=Math.max(1,...vals);
-  $("tiles").innerHTML=CATS.map(([c,col],i)=>`<button class="tile" data-c="${esc(c)}"><span class="small mute"><i style="background:${col}"></i>${esc(c)}</span><b>${eur(vals[i])}</b><div class="bar"><span style="width:${Math.max(0,vals[i])/max*100}%;background:${col}"></span></div></button>`).join("");
+  const max=Math.max(1,...vals),ring=vals.reduce((a,v)=>a+Math.max(0,v),0);
+  $("tiles").innerHTML=CATS.map(([c,col],i)=>`<button class="tile" data-c="${esc(c)}"><span class="small mute"><i style="background:${col}"></i>${esc(c)}</span><b>${eur(vals[i])}${vals[i]>0?` <span class="small mute">${share(vals[i],ring)}</span>`:""}</b><div class="bar"><span style="width:${Math.max(0,vals[i])/max*100}%;background:${col}"></span></div></button>`).join("");
   const nz=CATS.map((c,i)=>[c[0],c[1],vals[i]]).filter(x=>x[2]>0);
-  chart("cDonut",{type:"doughnut",data:{labels:nz.map(x=>x[0]),datasets:[{data:nz.map(x=>x[2]),backgroundColor:nz.map(x=>x[1]),borderColor:"#0f1a15",borderWidth:3}]},
-    options:{cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+": "+eur(c.raw)}}},
+  chart("cDonut",{type:"doughnut",plugins:[pctLabels],data:{labels:nz.map(x=>x[0]),datasets:[{data:nz.map(x=>x[2]),backgroundColor:nz.map(x=>x[1]),borderColor:"#0f1a15",borderWidth:3}]},
+    options:{cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+": "+eur(c.raw)+" · "+share(c.raw,ring)}}},
       onClick:(e,el)=>{if(el.length)goCat(nz[el[0].index][0])}}});
   const keys=[...Array(12)].map((_,i)=>shiftM(month,i-11));
   const ds=CATS.filter(([c])=>!NOSPEND.includes(c)).map(([c,col])=>({label:c,data:keys.map(k=>sumCat(inMonth(k),c)),backgroundColor:col,stack:"s"}));
