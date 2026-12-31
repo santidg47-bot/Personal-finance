@@ -11,25 +11,24 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Personal Finance">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#201811">
+<meta name="theme-color" content="#0a6146">
 <meta name="description" content="A personal finance app for logging expenses, income and investment purchases, with a monthly overview where fixed costs run from payday to payday and a balance of income minus spending for every month and the money left in each account. It has interactive charts by category and month, a petrol log with price per litre and fuel consumption, a savings tracker and an investment log with shares, price and fees. Similar to a budgeting or expense tracker app, in a dark soft-green theme.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#201811;--panel:rgba(255,232,200,.07);--line:rgba(255,232,200,.15);--ink:#fff9f0;--mute:#cfc0aa;--acc:#f4cd8e;--accInk:#2a1c0b;--pos:#c9dc98;--bad:#ff9f88;
---glass:rgba(84,64,44,.68);--edge:inset 0 1px 0 rgba(255,246,230,.28),inset 0 0 0 1px rgba(255,240,215,.1);--dock:calc(76px + max(10px,env(safe-area-inset-bottom) - 10px))}
+:root{color-scheme:dark;--bg:#07382b;--panel:rgba(220,255,240,.07);--line:rgba(220,255,240,.15);--ink:#f6fffa;--mute:#c6e4d7;--acc:#a5ecc4;--top:#0a6146;--deep:#03110d;--accInk:#04241a;--pos:#a5ecc4;--bad:#ff9f88;
+--glass:rgba(24,98,74,.62);--edge:inset 0 1px 0 rgba(220,255,240,.28),inset 0 0 0 1px rgba(220,255,240,.1);--dock:calc(76px + max(10px,env(safe-area-inset-bottom) - 10px))}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--top);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;margin:0}
 h2{font-size:clamp(24px,5vw,32px);margin:28px 0 12px}
 button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-/* warm light behind the glass */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90vmax 60vmax at 100% -10%,rgba(226,136,62,.34),transparent 62%),radial-gradient(80vmax 55vmax at -15% 108%,rgba(190,120,60,.24),transparent 62%)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90vmax 60vmax at 100% -10%,rgba(255,255,255,.1),transparent 60%),linear-gradient(170deg,var(--top),var(--bg) 48%,var(--deep))}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px calc(var(--dock) + 40px)}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);box-shadow:var(--edge),0 10px 34px rgba(0,0,0,.38)}
-@media (prefers-reduced-transparency:reduce){:root{--glass:#3a3025}.glass{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce){:root{--glass:#14513d}.glass{-webkit-backdrop-filter:none;backdrop-filter:none}}
 .mute{color:var(--mute)}.small{font-size:13px}.pos{color:var(--pos)}.neg{color:var(--bad)}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -39,12 +38,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
 <style>
 header{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
-header::before{content:"";position:absolute;inset:0 0 -18px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(32,24,17,.88) 60%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+header::before{content:"";position:absolute;inset:0 0 -18px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(11,100,72,.86) 60%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;max-width:1100px;margin:0 auto;flex-wrap:wrap}
 .top h1{font-size:22px;font-weight:500}
 .brand small{display:block;margin-top:5px;font-size:12px;line-height:1.2;letter-spacing:.04em;color:var(--mute)}.brand small b{font-weight:600;color:var(--acc)}
 .month{display:flex;align-items:center;justify-content:space-between;gap:4px;border-radius:28px;padding:4px}
-.month button{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,240,215,.1);font-size:20px}
+.month button{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:rgba(220,255,240,.1);font-size:20px}
 .ml{min-width:150px;text-align:center;display:grid;line-height:1.25}.ml b{font-weight:500}.ml small{color:var(--mute);font-size:13px}
 @media(max-width:560px){.month{width:100%}}
 .ico{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -53,14 +52,14 @@ header::before{content:"";position:absolute;inset:0 0 -18px;z-index:-1;pointer-e
 nav{position:relative;display:flex;flex:0 1 420px;height:64px;padding:4px;border-radius:32px}
 nav a,nav button{position:relative;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border:0;border-radius:28px;background:none;color:var(--ink);text-decoration:none;font-size:11px;font-weight:500;line-height:1.1;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 nav .on{color:var(--acc);font-weight:600}
-.lens{position:absolute;top:4px;bottom:4px;left:0;border-radius:28px;background:rgba(255,240,215,.15);box-shadow:var(--edge);transition:transform .38s cubic-bezier(.3,1.25,.5,1),width .38s}
+.lens{position:absolute;top:4px;bottom:4px;left:0;border-radius:28px;background:rgba(220,255,240,.15);box-shadow:var(--edge);transition:transform .38s cubic-bezier(.3,1.25,.5,1),width .38s}
 .plus{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:32px;color:var(--acc);-webkit-tap-highlight-color:transparent}
 .plus.on{background:var(--acc);color:var(--accInk)}.plus .ico{width:27px;height:27px}
 .menu{position:absolute;bottom:74px;right:84px;width:230px;padding:8px;border-radius:28px;transform-origin:80% 100%;animation:menu .22s cubic-bezier(.3,1.2,.5,1)}
 .menu[hidden]{display:none}
 .menu a{display:flex;align-items:center;gap:14px;min-height:50px;padding:0 16px;border-radius:20px;color:var(--ink);text-decoration:none;font-weight:500}
-.menu a.on{background:rgba(255,240,215,.13);color:var(--acc)}
-.menu.glass{background:rgba(78,60,42,.86)}
+.menu a.on{background:rgba(220,255,240,.13);color:var(--acc)}
+.menu.glass{background:rgba(18,84,63,.9)}
 @keyframes menu{from{opacity:0;transform:scale(.7)}}
 nav .x{display:none}
 @media(min-width:760px){nav{flex-basis:800px}nav .x{display:flex}nav #moreBtn,.menu{display:none}}
@@ -104,14 +103,47 @@ section{display:none}section.on{display:block}
         <div><span class="mute small">Saved</span><b id="fSaved">€0</b></div>
         <div><span class="mute small">Invested</span><b id="fInv">€0</b></div>
       </div>
-      <p class="small mute">"Spent" leaves out Savings and Investment. Tap a category or a slice to see its entries.</p>
+      <p class="small mute">"Spent" leaves out Savings and Investment. Tap a category to see its entries. The charts are in Summary.</p>
     </div>
-    <div class="donut"><canvas id="cDonut" aria-label="Spending by category"></canvas></div>
   </div>
   <h2>By category</h2>
   <div class="tiles" id="tiles"></div>
-  <h2>Last 12 months</h2>
-  <div class="chartbox"><canvas id="cMonths" aria-label="Spending per month"></canvas></div>
+</section>
+
+<style>
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px}
+@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
+.duo h2+p,#v-summary h2+p{margin:-6px 0 12px}
+.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.mid b{font-family:"Inter Tight";font-weight:400;font-size:30px;line-height:1.15}
+.key button{display:grid;grid-template-columns:auto minmax(0,1fr) auto 44px;gap:10px;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:none;text-align:left}
+.key button[aria-pressed=true]{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.key i{width:11px;height:11px;border-radius:6px}.key span:last-child{text-align:right}
+.heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:520px}
+.heat span{text-align:center}
+.heat button{aspect-ratio:1;min-height:42px;width:100%;padding:0;border-radius:12px;border:1px solid var(--line);font-size:14px}
+.heat button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+</style>
+<section id="v-summary">
+  <div class="figs">
+    <div><span class="mute small">Spent</span><b id="smSp"></b></div>
+    <div><span class="mute small">Biggest category</span><b id="smBig"></b></div>
+    <div><span class="mute small">Income kept</span><b id="smKeep"></b></div>
+  </div>
+  <div class="duo">
+    <div><h2>Where it goes</h2><p class="small mute">Tap a slice or a name: the other charts follow it.</p>
+      <div class="donut"><canvas id="cDonut" role="img" aria-label="Share of each category. The same figures are in the list below."></canvas><div class="mid"><span class="small mute" id="smMidN"></span><b id="smMidV"></b><span class="small mute" id="smMidP"></span></div></div></div>
+    <div><h2>Categories</h2><div class="key" id="smKey"></div><button class="ghost" type="button" id="smClear" style="width:100%;margin-top:8px" hidden></button></div>
+    <div><h2 id="smPaceT"></h2><p class="small mute" id="smPaceS"></p><div class="chartbox"><canvas id="cPace" role="img" aria-label="Running total by day, this month and the month before"></canvas></div></div>
+    <div><h2>Where your income went</h2><p class="small mute" id="smFlowS"></p><div class="chartbox"><canvas id="cFlow" role="img" aria-label="Income minus fixed costs, everyday spending, investment and savings"></canvas></div></div>
+    <div><h2>Against your usual month</h2><p class="small mute" id="smUsS"></p><div class="chartbox" id="usBox"><canvas id="cUsual" role="img" aria-label="Each category this month next to its average"></canvas></div></div>
+    <div><h2 id="smHeatT"></h2><p class="small mute">Stronger colour means more spent, on the day you paid. Tap a day.</p><div class="heat" id="smHeat"></div></div>
+  </div>
+  <div id="smDay"></div>
+  <h2 id="smMonT"></h2>
+  <div class="seg" id="smRange" style="margin-bottom:12px"></div>
+  <div class="chartbox"><canvas id="cMonths" role="img" aria-label="Spending per month"></canvas></div>
+  <p class="small mute">Tap a month to open it. "Spent" leaves out Savings and Investment, but the ring includes them.</p>
 </section>
 
 <style>
@@ -407,7 +439,8 @@ tr.sel td{background:var(--panel)}
 </div>
 <!-- icons: Lucide (ISC License, lucide.dev) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="i-overview" viewBox="0 0 24 24"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></symbol>
+<symbol id="i-overview" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></symbol>
+<symbol id="i-summary" viewBox="0 0 24 24"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></symbol>
 <symbol id="i-bank" viewBox="0 0 24 24"><path d="M10 18v-7" /><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z" /><path d="M14 18v-7" /><path d="M18 18v-7" /><path d="M3 22h18" /><path d="M6 18v-7" /></symbol>
 <symbol id="i-weeks" viewBox="0 0 24 24"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="M8 14h.01" /><path d="M12 14h.01" /><path d="M16 14h.01" /><path d="M8 18h.01" /><path d="M12 18h.01" /><path d="M16 18h.01" /></symbol>
 <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
@@ -423,9 +456,10 @@ tr.sel td{background:var(--panel)}
   <nav id="nav" class="glass" aria-label="Sections">
     <span class="lens" id="lens"></span>
     <a href="#overview" data-v="overview"><svg class="ico" aria-hidden="true"><use href="#i-overview"/></svg>Overview</a>
+    <a href="#summary" data-v="summary"><svg class="ico" aria-hidden="true"><use href="#i-summary"/></svg>Summary</a>
     <a href="#bank" data-v="bank"><svg class="ico" aria-hidden="true"><use href="#i-bank"/></svg>Bank<b id="bkBadge" hidden></b></a>
     <a href="#weeks" data-v="weeks"><svg class="ico" aria-hidden="true"><use href="#i-weeks"/></svg>Weeks</a>
-    <a href="#history" data-v="history"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>History</a>
+    <a class="x" href="#history" data-v="history"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>History</a>
     <a class="x" href="#balance" data-v="balance"><svg class="ico" aria-hidden="true"><use href="#i-balance"/></svg>Balance</a>
     <a class="x" href="#income" data-v="income"><svg class="ico" aria-hidden="true"><use href="#i-income"/></svg>Income</a>
     <a class="x" href="#investment" data-v="investment"><svg class="ico" aria-hidden="true"><use href="#i-investment"/></svg>Invest</a>
@@ -435,6 +469,7 @@ tr.sel td{background:var(--panel)}
   </nav>
   <a class="plus glass" href="#add" data-v="add" aria-label="Add an entry"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></a>
   <div class="menu glass" id="menu" hidden>
+    <a href="#history" data-v="history"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>History</a>
     <a href="#balance" data-v="balance"><svg class="ico" aria-hidden="true"><use href="#i-balance"/></svg>Balance</a>
     <a href="#income" data-v="income"><svg class="ico" aria-hidden="true"><use href="#i-income"/></svg>Income</a>
     <a href="#investment" data-v="investment"><svg class="ico" aria-hidden="true"><use href="#i-investment"/></svg>Investment</a>
@@ -506,7 +541,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const actions=`<div class="act"><button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button></div>`;
 
 /* ---------- views ---------- */
-const VIEWS=["overview","weeks","bank","add","balance","income","history","investment","petrol","savings"];
+const VIEWS=["overview","summary","weeks","bank","add","balance","income","history","investment","petrol","savings"];
 function setView(v){
   if(!VIEWS.includes(v))v="overview";
   view=v;
@@ -527,16 +562,16 @@ addEventListener("resize",moveLens);
 
 function render(){
   prep();$("mlabel").textContent=mname(month);$("mrange").textContent="Fixed + insurance: "+range(month);
-  bkBadge();({overview:rOverview,weeks:rWeeks,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
+  bkBadge();({overview:rOverview,summary:rSummary,weeks:rWeeks,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
 }
 function chart(id,cfg){if(!window.Chart)return;if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),cfg)}
-const gridC="rgba(255,232,200,.13)";
-if(window.Chart){Chart.defaults.color="#cfc0aa";Chart.defaults.font.family="Inter, system-ui, sans-serif"}
+const gridC="rgba(220,255,240,.13)";
+if(window.Chart){Chart.defaults.color="#c6e4d7";Chart.defaults.font.family="Inter, system-ui, sans-serif"}
 
 /* share of the whole ring, written on every slice wide enough to hold it */
 const share=(v,sum)=>{const p=sum>0&&v>0?v/sum*100:0;return !p?"":p<1?"<1%":Math.round(p)+"%"};
 const pctLabels={id:"pctLabels",afterDatasetsDraw(ch){const d=ch.data.datasets[0].data,sum=d.reduce((a,b)=>a+b,0),x=ch.ctx;x.save();
-  x.font="600 13px Inter,system-ui,sans-serif";x.fillStyle="#201811";x.textAlign="center";x.textBaseline="middle";
+  x.font="600 13px Inter,system-ui,sans-serif";x.fillStyle="#07382b";x.textAlign="center";x.textBaseline="middle";
   ch.getDatasetMeta(0).data.forEach((a,i)=>{if(d[i]/sum<.05)return;const c=a.tooltipPosition(true);x.fillText(share(d[i],sum),c.x,c.y)});x.restore()}};
 function rOverview(){
   const cur=inMonth(month),prev=inMonth(shiftM(month,-1));
@@ -550,16 +585,6 @@ function rOverview(){
   const vals=CATS.map(([c])=>sumCat(cur,c));
   const max=Math.max(1,...vals),ring=vals.reduce((a,v)=>a+Math.max(0,v),0);
   $("tiles").innerHTML=CATS.map(([c,col],i)=>`<button class="tile" data-c="${esc(c)}"><span class="small mute"><i style="background:${col}"></i>${esc(c)}</span><b>${eur(vals[i])}${vals[i]>0?` <span class="small mute">${share(vals[i],ring)}</span>`:""}</b><div class="bar"><span style="width:${Math.max(0,vals[i])/max*100}%;background:${col}"></span></div></button>`).join("");
-  const nz=CATS.map((c,i)=>[c[0],c[1],vals[i]]).filter(x=>x[2]>0);
-  chart("cDonut",{type:"doughnut",plugins:[pctLabels],data:{labels:nz.map(x=>x[0]),datasets:[{data:nz.map(x=>x[2]),backgroundColor:nz.map(x=>x[1]),borderColor:"#201811",borderWidth:3}]},
-    options:{cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+": "+eur(c.raw)+" · "+share(c.raw,ring)}}},
-      onClick:(e,el)=>{if(el.length)goCat(nz[el[0].index][0])}}});
-  const keys=[...Array(12)].map((_,i)=>shiftM(month,i-11));
-  const ds=CATS.filter(([c])=>!NOSPEND.includes(c)).map(([c,col])=>({label:c,data:keys.map(k=>sumCat(inMonth(k),c)),backgroundColor:col,stack:"s"}));
-  chart("cMonths",{type:"bar",data:{labels:keys.map(k=>mname(k).slice(0,3)),datasets:ds},
-    options:{maintainAspectRatio:false,scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:gridC},ticks:{callback:v=>"€"+v}}},
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+": "+eur(c.raw)}}},
-      onClick:(e,el)=>{if(el.length){month=keys[el[0].index];render()}}}});
 }
 function goCat(c){catSel=c;$("catFilter").value=c;location.hash="history"}
 $("tiles").addEventListener("click",e=>{const b=e.target.closest(".tile");if(b)goCat(b.dataset.c)});
@@ -592,11 +617,11 @@ function weeksOf(k){
     const len=a<=now&&now<b?w.days.indexOf(now)+1:w.days.length;
     return {...w,a,b,list,sum,avg:sum/len,future:a>now,label:+a.slice(8)+(a===b?"":"–"+ +b.slice(8))}});
 }
-const barLabels={id:"barLabels",afterDatasetsDraw(ch){const d=ch.data.datasets[0].data,x=ch.ctx;x.save();
-  x.font="600 12px Inter,system-ui,sans-serif";x.fillStyle="#fff9f0";x.textAlign="center";x.textBaseline="bottom";
+const barLabels={id:"barLabels",afterDatasetsDraw(ch){const d=ch.data.datasets[0].vals||ch.data.datasets[0].data,x=ch.ctx;x.save();
+  x.font="600 12px Inter,system-ui,sans-serif";x.fillStyle="#f6fffa";x.textAlign="center";x.textBaseline="bottom";
   ch.getDatasetMeta(0).data.forEach((b,i)=>{if(Math.abs(d[i])>=.005)x.fillText((d[i]<0?"−":"")+"€"+Math.abs(Math.round(d[i])).toLocaleString("en-GB"),b.x,Math.min(b.y,b.base)-4)});x.restore()}};
 function bars(id,labels,data,on,pickBar){
-  chart(id,{type:"bar",plugins:[barLabels],data:{labels,datasets:[{data,backgroundColor:data.map((_,i)=>on(i)?"#f4cd8e":"#8c7150"),borderRadius:4,maxBarThickness:48}]},
+  chart(id,{type:"bar",plugins:[barLabels],data:{labels,datasets:[{data,backgroundColor:data.map((_,i)=>on(i)?"#a5ecc4":"#3f9673"),borderRadius:4,maxBarThickness:48}]},
     options:{maintainAspectRatio:false,animation:false,layout:{padding:{top:20}},interaction:{mode:"index",intersect:false},
       scales:{x:{grid:{display:false}},y:{grid:{color:gridC},ticks:{maxTicksLimit:5,callback:v=>"€"+v}}},
       plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>eur(c.raw)}}},
@@ -630,6 +655,72 @@ $("wkTiles").addEventListener("click",e=>{const b=e.target.closest(".tile");if(b
 $("wkClear").addEventListener("click",()=>{wk.day=wk.cat="";rWeeks()});
 $("wkRows").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(b){pickWeek(+b.dataset.w);scrollTo({top:0})}});
 
+/* ---------- summary ---------- */
+const sm={cat:"",day:"",range:"12 months"};
+seg($("smRange"),["6 months","12 months"],()=>sm.range,v=>{sm.range=v;rSummary()});
+const smPick=l=>sm.cat?l.filter(t=>t.cat===sm.cat&&!t.adj):l.filter(t=>isExp(t)&&!t.adj&&!NOSPEND.includes(t.cat));
+const mshort=k=>mname(k).split(" ")[0];
+const daysIn=k=>{const [y,m]=k.split("-").map(Number);return new Date(y,m,0).getDate()};
+/* running total by day; cycle payments made outside the month sit on its first or last day */
+function pace(k){const n=daysIn(k),d=Array(n).fill(0);for(const t of smPick(inMonth(k))){const m=mkey(t.date);d[m<k?0:m>k?n-1:+t.date.slice(8)-1]+=t.amt}let a=0;return d.map(v=>Math.round((a+=v)*100)/100)}
+function rSummary(){
+  const now=today(),cur=inMonth(month),ms=monthStats(month),prevK=shiftM(month,-1);
+  const cats=CATS.map(([c,col])=>[c,col,sumCat(cur,c)]).filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]),ring=cats.reduce((a,x)=>a+x[2],0);
+  if(sm.day&&mkey(sm.day)!==month)sm.day="";
+  const tag=sm.cat?" · "+sm.cat:"",hit=cats.find(x=>x[0]===sm.cat),big=cats.find(x=>!NOSPEND.includes(x[0]));
+  $("smSp").textContent=eur(ms.sp);$("smBig").textContent=big?big[0]:"–";$("smKeep").textContent=ms.inc>0?Math.round(ms.left/ms.inc*100)+"%":"–";
+  const pickCat=c=>{sm.cat=sm.cat===c?"":c;rSummary()};
+  // ring
+  chart("cDonut",{type:"doughnut",plugins:[pctLabels],data:{labels:cats.map(x=>x[0]),datasets:[{data:cats.map(x=>x[2]),backgroundColor:cats.map(x=>x[1]+(sm.cat&&x[0]!==sm.cat?"66":"")),borderColor:"#07382b",borderWidth:3}]},
+    options:{cutout:"68%",animation:false,plugins:{legend:{display:false},tooltip:{enabled:false}},onClick:(e,el)=>{if(el.length)pickCat(cats[el[0].index][0])}}});
+  $("smMidN").textContent=sm.cat||"All money out";$("smMidV").textContent=eur(sm.cat?(hit?hit[2]:0):ring);$("smMidP").textContent=sm.cat?(hit?share(hit[2],ring):"Nothing this month"):cats.length+" categories";
+  $("smKey").innerHTML=cats.map(([c,col,v])=>`<button type="button" data-c="${esc(c)}" aria-pressed="${sm.cat===c}"><i style="background:${col}"></i><span>${esc(c)}</span><b>${eur(v)}</b><span class="small mute">${share(v,ring)}</span></button>`).join("")||`<p class="mute">Nothing in ${esc(mname(month))} yet.</p>`;
+  $("smClear").hidden=!sm.cat;$("smClear").textContent="Show all categories";
+  // pace
+  const A=pace(month),P=pace(prevK),upto=month===mkey(now)?+now.slice(8):month>mkey(now)?0:A.length,n=Math.max(A.length,P.length),has=P.some(v=>v);
+  $("smPaceT").textContent="Pace of the month"+tag;
+  const at=Math.max(1,upto),gap=(A[at-1]||0)-(P[Math.min(at,P.length)-1]||0);
+  $("smPaceS").textContent=!upto?"This month hasn't started yet.":!has?"Running total, day by day. There is no "+mshort(prevK)+" to compare with.":Math.abs(gap)<.005?"Exactly level with "+mshort(prevK)+" by day "+at+".":eur(Math.abs(gap))+(gap>0?" more":" less")+" than in "+mshort(prevK)+" by day "+at+".";
+  chart("cPace",{type:"line",data:{labels:[...Array(n)].map((_,i)=>i+1),datasets:[{label:mshort(month),data:A.slice(0,upto),borderColor:"#a5ecc4",backgroundColor:"rgba(165,236,196,.16)",fill:true,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,stepped:false}].concat(has?[{label:mshort(prevK),data:P,borderColor:"#c6e4d7",borderDash:[5,5],borderWidth:2,pointRadius:0,pointHoverRadius:4}]:[])},
+    options:{maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8,maxRotation:0}},y:{beginAtZero:true,grid:{color:gridC},ticks:{maxTicksLimit:6,callback:v=>"€"+v}}},
+      plugins:{legend:{display:has,align:"start",labels:{boxWidth:18,boxHeight:2}},tooltip:{callbacks:{title:i=>"Day "+i[0].label,label:c=>c.dataset.label+": "+eur(c.raw)}}}}});
+  // waterfall
+  const fixed=sumCat(cur,"Fixed costs")+sumCat(cur,"Health/Car insurance"),steps=[["Fixed",fixed,"#ff9f88"],["Daily",ms.sp-fixed,"#ffd166"],["Invested",ms.iv,"#4cc9f0"],["Saved",ms.sv,"#d9f2b4"]];
+  let y=ms.inc;const fl=[[0,y]],val=[ms.inc],col=["#a5ecc4"];for(const [,v,c] of steps){fl.push([y,y-v]);val.push(-v);col.push(c);y-=v}
+  y=Math.round(y*100)/100;fl.push([0,y]);val.push(y);col.push(y<0?"#ff9f88":"#a5ecc4");
+  $("smFlowS").textContent=ms.inc>0?(y<0?eur(-y)+" more went out than came in.":eur(y)+" left at the end."):"Add your income for "+mname(month)+" to see what is left.";
+  chart("cFlow",{type:"bar",plugins:[barLabels],data:{labels:["Income",...steps.map(x=>x[0]),"Left"],datasets:[{data:fl,vals:val,backgroundColor:col,borderRadius:4,borderSkipped:false,maxBarThickness:44}]},
+    options:{maintainAspectRatio:false,animation:false,layout:{padding:{top:18}},interaction:{mode:"index",intersect:false},scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,font:{size:11}}},y:{grid:{color:gridC},ticks:{maxTicksLimit:6,callback:v=>"€"+v}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>eur(val[c.dataIndex])}}}}});
+  // this month against the average of up to three earlier months
+  const before=[1,2,3].map(i=>shiftM(month,-i)).filter(k=>inMonth(k).some(t=>isExp(t)&&!t.adj)),avg=c=>before.length?before.reduce((a,k)=>a+sumCat(inMonth(k),c),0)/before.length:0;
+  const us=CATS.map(([c])=>[c,sumCat(cur,c),avg(c)]).filter(x=>x[1]>0||x[2]>0).sort((a,b)=>Math.max(b[1],b[2])-Math.max(a[1],a[2]));
+  $("smUsS").textContent=before.length?"This month next to your average of the "+(before.length>1?before.length+" months":"month")+" before.":"There are no earlier months to compare with yet.";
+  $("usBox").style.height=Math.max(120,us.length*40+56)+"px";
+  chart("cUsual",{type:"bar",data:{labels:us.map(x=>x[0]==="Health/Car insurance"?"Insurance":x[0]),datasets:[{label:mshort(month),data:us.map(x=>x[1]),backgroundColor:"#a5ecc4",borderRadius:4}].concat(before.length?[{label:"Average",data:us.map(x=>Math.round(x[2]*100)/100),backgroundColor:"#3f9673",borderRadius:4}]:[])},
+    options:{indexAxis:"y",maintainAspectRatio:false,animation:false,interaction:{mode:"index",axis:"y",intersect:false},scales:{x:{grid:{color:gridC},ticks:{maxTicksLimit:5,callback:v=>"€"+v}},y:{grid:{display:false},ticks:{autoSkip:false}}},
+      plugins:{legend:{display:!!before.length,align:"start",labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+eur(c.raw)}}},onClick:(e,el)=>{if(el.length)pickCat(us[el[0].index][0])}}});
+  // calendar
+  const L=smPick(tx.filter(t=>mkey(t.date)===month)),D=daysIn(month),day=[...Array(D)].map((_,i)=>month+"-"+pad(i+1)),sum=day.map(d=>total(L.filter(t=>t.date===d))),mx=Math.max(...sum);
+  const first=(new Date(month+"-01T12:00").getDay()+6)%7;
+  $("smHeatT").textContent="Day map"+tag;
+  $("smHeat").innerHTML=["M","T","W","T","F","S","S"].map(x=>`<span class="small mute" aria-hidden="true">${x}</span>`).join("")+day.map((d,i)=>{
+    const v=sum[i],q=v>0?Math.ceil(Math.sqrt(v/mx)*4)/4:0;
+    return `<button type="button" data-d="${d}" aria-pressed="${sm.day===d}" aria-label="${esc(dmy(d)+", "+eur(v))}" style="${i?"":`grid-column:${first+1};`}background:rgba(165,236,196,${q?q*.85:.04});color:${q>.5?"#04241a":"var(--ink)"}">${i+1}</button>`}).join("");
+  const dl=sm.day?L.filter(t=>t.date===sm.day):[];
+  $("smDay").innerHTML=sm.day?`<h2>${esc(dmy(sm.day))} · ${eur(total(dl))}</h2>`+(dl.map(t=>txRow(t,t.desc||t.cat,t.cat+" · "+t.card)).join("")||`<p class="mute">Nothing paid that day.</p>`):"";
+  // months
+  const N=parseInt(sm.range),keys=[...Array(N)].map((_,i)=>shiftM(month,i-N+1));
+  const ds=CATS.filter(([c])=>sm.cat?c===sm.cat:!NOSPEND.includes(c)).map(([c,col])=>({label:c,data:keys.map(k=>sumCat(inMonth(k),c)),backgroundColor:col,stack:"s",borderColor:"#07382b",borderWidth:{top:1},maxBarThickness:44}));
+  $("smMonT").textContent="Month by month"+tag;
+  chart("cMonths",{type:"bar",data:{labels:keys.map(k=>mname(k).slice(0,3)),datasets:ds},
+    options:{maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:gridC},ticks:{maxTicksLimit:6,callback:v=>"€"+v}}},
+      plugins:{legend:{display:false},tooltip:{filter:c=>Math.abs(c.raw)>=.005,callbacks:{label:c=>c.dataset.label+": "+eur(c.raw),footer:i=>"Total: "+eur(i.reduce((a,c)=>a+c.raw,0))}}},
+      onClick:(e,el)=>{if(el.length&&keys[el[0].index]!==month){month=keys[el[0].index];render()}}}});
+}
+$("smKey").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b){sm.cat=sm.cat===b.dataset.c?"":b.dataset.c;rSummary()}});
+$("smClear").addEventListener("click",()=>{sm.cat="";rSummary()});
+$("smHeat").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b){sm.day=sm.day===b.dataset.d?"":b.dataset.d;rSummary()}});
+
 /* edit/delete anywhere */
 document.addEventListener("click",e=>{
   const b=e.target.closest("button[data-a]");if(!b)return;const row=b.closest("[data-id]");if(!row)return;const id=row.dataset.id;
@@ -654,8 +745,8 @@ function rBalance(){
   $("bFoot").innerHTML=`<tr><td>All months</td><td>${eur(T.inc)}</td><td>${eur(T.sp)}</td><td class="${T.left<0?"neg":"pos"}">${eur(T.left)}</td><td>${eur(T.sv)}</td><td>${eur(T.iv)}</td><td class="${cl(T.free)}">${eur(T.free)}</td></tr>`;
   const keys=[...Array(12)].map((_,i)=>shiftM(month,i-11)),st=keys.map(monthStats);
   chart("cBal",{data:{labels:keys.map(k=>mname(k).slice(0,3)),datasets:[
-    {type:"line",label:"Left",data:st.map(s=>s.left),borderColor:"#fff9f0",backgroundColor:"#fff9f0",tension:.3,pointRadius:3,order:0},
-    {type:"bar",label:"Income",data:st.map(s=>s.inc),backgroundColor:"#c9dc98",order:1},
+    {type:"line",label:"Left",data:st.map(s=>s.left),borderColor:"#f6fffa",backgroundColor:"#f6fffa",tension:.3,pointRadius:3,order:0},
+    {type:"bar",label:"Income",data:st.map(s=>s.inc),backgroundColor:"#a5ecc4",order:1},
     {type:"bar",label:"Spent",data:st.map(s=>s.sp),backgroundColor:"#ff9f88",order:1}]},
     options:{maintainAspectRatio:false,scales:{x:{grid:{display:false}},y:{grid:{color:gridC},ticks:{callback:v=>"€"+v}}},
       plugins:{legend:{labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+eur(c.raw)}}},
@@ -688,7 +779,7 @@ function rInvest(){
   const hs=Object.entries(by).sort((a,b)=>b[1].cost-a[1].cost);
   $("vHold").innerHTML=hs.map(([k,h])=>`<tr><td>${esc(k)}</td><td>${h.sh?+h.sh.toFixed(4):"–"}</td><td>${h.sh?eur(h.inv/h.sh):"–"}</td><td>${eur(h.inv)}</td><td>${eur(h.fees)}</td><td>${eur(h.cost)}</td></tr>`).join("")||`<tr><td colspan="6" class="mute">No purchases yet.</td></tr>`;
   const pal=["#9fdcb7","#ffd166","#4cc9f0","#c77dff","#f4a261","#ff8fa3","#90e0ef","#b8c0ff","#e76f51","#d9f2b4"];
-  chart("cInv",{type:"doughnut",data:{labels:hs.map(h=>h[0]),datasets:[{data:hs.map(h=>h[1].cost),backgroundColor:hs.map((_,i)=>pal[i%pal.length]),borderColor:"#201811",borderWidth:3}]},options:{cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+": "+eur(c.raw)}}}}});
+  chart("cInv",{type:"doughnut",data:{labels:hs.map(h=>h[0]),datasets:[{data:hs.map(h=>h[1].cost),backgroundColor:hs.map((_,i)=>pal[i%pal.length]),borderColor:"#07382b",borderWidth:3}]},options:{cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+": "+eur(c.raw)}}}}});
   $("vList").innerHTML=all.length?all.map(t=>txRow(t,t.desc||"Investment",dmy(t.date)+(t.shares?` · ${+t.shares} sh @ ${eur(t.price||0)}`:"")+(t.fees?` · fees ${eur(t.fees)}`:"")+(t.adj?" · held before the app":"")+(t.card?" · "+t.card:""))).join(""):`<p class="mute">No purchases yet.</p>`;
 }
 
@@ -705,7 +796,7 @@ function rPetrol(){
   const stats=[["Spent on petrol",eur(sumCat(inMonth(month),"Petrol"))],["Litres",L?L.toFixed(1):"–"],["Avg €/L",L?eur(cost/L):"–"],["Km driven",dist?dist.toLocaleString("en-GB"):"–"],["€ per km",dist?eur(cost/dist):"–"],["L/100km (all time)",avgPer?avgPer.toFixed(1):"–"]];
   $("pStats").innerHTML=stats.map(([a,b])=>`<div class="stat"><span class="small mute">${a}</span><b>${b}</b></div>`).join("");
   $("pRows").innerHTML=rows.slice().reverse().map(r=>`<tr><td>${esc(dmy(r.date))}</td><td>€${r.ppl.toFixed(3)}</td><td>${r.L.toFixed(1)}</td><td>${eur(r.amt)}</td><td>${r.km?Number(r.km).toLocaleString("en-GB"):"–"}</td><td>${r.dist?r.dist.toLocaleString("en-GB"):"–"}</td><td>${r.per?r.per.toFixed(1):"–"}</td></tr>`).join("")||`<tr><td colspan="7" class="mute">No fill-ups with a price per litre yet.</td></tr>`;
-  chart("cFuel",{type:"line",data:{labels:rows.map(r=>dmy(r.date).slice(0,5)),datasets:[{data:rows.map(r=>r.ppl),borderColor:"#f4cd8e",backgroundColor:"rgba(244,205,142,.15)",fill:true,tension:.3,pointRadius:4}]},
+  chart("cFuel",{type:"line",data:{labels:rows.map(r=>dmy(r.date).slice(0,5)),datasets:[{data:rows.map(r=>r.ppl),borderColor:"#a5ecc4",backgroundColor:"rgba(165,236,196,.15)",fill:true,tension:.3,pointRadius:4}]},
     options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>"€"+c.raw.toFixed(3)+"/L"}}},scales:{x:{grid:{display:false}},y:{grid:{color:gridC},ticks:{callback:v=>"€"+v.toFixed(2)}}}}});
 }
 
