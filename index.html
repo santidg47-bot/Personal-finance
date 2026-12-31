@@ -52,6 +52,7 @@ nav a.on{background:var(--acc);color:var(--accInk)}
   <nav id="nav">
     <a href="#overview" data-v="overview">Overview</a>
     <a href="#bank" data-v="bank">Bank<b id="bkBadge" hidden></b></a>
+    <a href="#weeks" data-v="weeks">Weeks</a>
     <a href="#history" data-v="history">History</a>
     <a href="#balance" data-v="balance">Balance</a>
     <a href="#income" data-v="income">Income</a>
@@ -219,6 +220,40 @@ th{color:var(--mute);font-weight:500;font-size:13px}
 tfoot td{font-weight:600;border-top:2px solid var(--line)}
 tr.sel td{background:var(--panel)}
 </style>
+<style>
+#wkRows button{background:none;border:0;padding:0 8px 0 0;min-height:44px;color:inherit;text-align:left;white-space:nowrap}
+#wkTiles .tile[aria-pressed=true]{border-color:var(--acc)}
+</style>
+<section id="v-weeks">
+  <div class="seg" id="wkMode" style="margin-top:16px"></div>
+  <div class="hero">
+    <div>
+      <div class="mute" id="wkName"></div>
+      <div class="big" id="wkTot">€0</div>
+      <div class="mute" id="wkDelta" style="margin-top:6px"></div>
+      <div class="figs">
+        <div><span class="mute small">Per day</span><b id="wkAvg">€0</b></div>
+        <div><span class="mute small">Payments</span><b id="wkN">0</b></div>
+        <div><span class="mute small">Highest day</span><b id="wkTop">–</b></div>
+      </div>
+    </div>
+    <div>
+      <div class="small mute" id="wkCap"></div>
+      <div class="chartbox"><canvas id="cWeeks" role="img" aria-label="Spending per week. The same figures are in the table All weeks."></canvas></div>
+    </div>
+  </div>
+  <h2>Day by day</h2>
+  <div class="chartbox" style="height:200px"><canvas id="cDays" role="img" aria-label="Spending per day in the chosen week"></canvas></div>
+  <h2>By category</h2>
+  <div class="tiles" id="wkTiles"></div>
+  <h2 id="wkListT">Payments</h2>
+  <button class="ghost" type="button" id="wkClear" hidden>Show the whole week</button>
+  <div id="wkList"></div>
+  <h2>All weeks</h2>
+  <div class="scroll"><table><thead><tr><th>Week</th><th>Spent</th><th>Per day</th><th>Share</th></tr></thead><tbody id="wkRows"></tbody><tfoot id="wkFoot"></tfoot></table></div>
+  <p class="small mute">Weeks run from Monday to Sunday and are cut at the start and end of the month. They use the day you paid, so the total can differ from Overview, where fixed costs run from payday to payday. Savings and Investment are left out. "Without fixed" also hides Fixed costs and Health/Car insurance.</p>
+</section>
+
 <section id="v-balance">
   <div class="hero">
     <div>
@@ -424,7 +459,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const actions=`<div class="act"><button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button></div>`;
 
 /* ---------- views ---------- */
-const VIEWS=["overview","bank","add","balance","income","history","investment","petrol","savings"];
+const VIEWS=["overview","weeks","bank","add","balance","income","history","investment","petrol","savings"];
 function setView(v){
   if(!VIEWS.includes(v))v="overview";
   view=v;
@@ -436,7 +471,7 @@ addEventListener("hashchange",()=>setView(location.hash.slice(1)));
 
 function render(){
   prep();$("mlabel").textContent=mname(month);$("mrange").textContent="Fixed + insurance: "+range(month);
-  bkBadge();({overview:rOverview,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
+  bkBadge();({overview:rOverview,weeks:rWeeks,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
 }
 function chart(id,cfg){if(!window.Chart)return;if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),cfg)}
 const gridC="rgba(169,196,181,.15)";
@@ -484,6 +519,60 @@ function rHistory(){
   $("list").innerHTML=list.length?list.map(t=>txRow(t,t.desc||t.cat,dmy(t.date)+" · "+t.cat+" · "+t.card)).join(""):`<p class="mute">Nothing here for ${esc(mname(month))} yet.</p>`;
 }
 $("q").addEventListener("input",rHistory);$("catFilter").addEventListener("change",rHistory);
+
+/* ---------- weeks ---------- */
+const wk={mode:"All spending",month:"",i:0,day:"",cat:""};
+const syncWk=seg($("wkMode"),["All spending","Without fixed"],()=>wk.mode,v=>{wk.mode=v;wk.day=wk.cat="";rWeeks()});
+const wkSpend=l=>l.filter(t=>isExp(t)&&!t.adj&&!NOSPEND.includes(t.cat)&&(wk.mode==="All spending"||!CYCLE.includes(t.cat)));
+const total=l=>l.reduce((s,t)=>s+t.amt,0);
+function weeksOf(k){
+  const [y,m]=k.split("-").map(Number),n=new Date(y,m,0).getDate(),l=wkSpend(tx.filter(t=>mkey(t.date)===k)),out=[],now=today();
+  for(let d=1;d<=n;d++){
+    if(d===1||new Date(y,m-1,d).getDay()===1)out.push({days:[]});
+    out[out.length-1].days.push(k+"-"+pad(d));
+  }
+  return out.map(w=>{const a=w.days[0],b=w.days[w.days.length-1],list=l.filter(t=>t.date>=a&&t.date<=b),sum=total(list);
+    // a week still running is averaged over the days gone by
+    const len=a<=now&&now<b?w.days.indexOf(now)+1:w.days.length;
+    return {...w,a,b,list,sum,avg:sum/len,future:a>now,label:+a.slice(8)+(a===b?"":"–"+ +b.slice(8))}});
+}
+const barLabels={id:"barLabels",afterDatasetsDraw(ch){const d=ch.data.datasets[0].data,x=ch.ctx;x.save();
+  x.font="600 12px Inter,system-ui,sans-serif";x.fillStyle="#f1f7f3";x.textAlign="center";x.textBaseline="bottom";
+  ch.getDatasetMeta(0).data.forEach((b,i)=>{if(Math.abs(d[i])>=.005)x.fillText((d[i]<0?"−":"")+"€"+Math.abs(Math.round(d[i])).toLocaleString("en-GB"),b.x,Math.min(b.y,b.base)-4)});x.restore()}};
+function bars(id,labels,data,on,pickBar){
+  chart(id,{type:"bar",plugins:[barLabels],data:{labels,datasets:[{data,backgroundColor:data.map((_,i)=>on(i)?"#9fdcb7":"#4f7a64"),borderRadius:4,maxBarThickness:48}]},
+    options:{maintainAspectRatio:false,animation:false,layout:{padding:{top:20}},interaction:{mode:"index",intersect:false},
+      scales:{x:{grid:{display:false}},y:{grid:{color:gridC},ticks:{maxTicksLimit:5,callback:v=>"€"+v}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>eur(c.raw)}}},
+      onClick:(e,el)=>{if(el.length)pickBar(el[0].index)}}});
+}
+function pickWeek(i){wk.i=i;wk.day=wk.cat="";rWeeks()}
+function rWeeks(){
+  const W=weeksOf(month),now=today(),mon=new Date(month+"-01T12:00").toLocaleString("en-GB",{month:"short"});
+  if(wk.month!==month){wk.month=month;wk.day=wk.cat="";const i=W.findIndex(w=>w.a<=now&&now<=w.b);wk.i=i>=0?i:month<mkey(now)?W.length-1:0}
+  const w=W[wk.i],all=total(W.flatMap(x=>x.list)),prev=wk.i?W[wk.i-1]:weeksOf(shiftM(month,-1)).pop();
+  const running=w.a<=now&&now<w.b,byDay=w.days.map(d=>total(w.list.filter(t=>t.date===d)));
+  $("wkName").textContent="Week "+w.label+" "+mon+(running?" · so far":"");
+  $("wkTot").textContent=eur(w.sum);
+  const diff=w.avg-prev.avg;
+  $("wkDelta").textContent=w.future?"This week hasn't started yet":!prev.list.length?"No spending the week before to compare with":Math.abs(diff)<.005?"Same per day as the week before":(diff>0?"▲ ":"▼ ")+eur(Math.abs(diff))+" per day vs the week before";
+  $("wkAvg").textContent=eur(w.avg);$("wkN").textContent=w.list.length;
+  const mx=Math.max(...byDay);$("wkTop").textContent=mx>0?new Date(w.days[byDay.indexOf(mx)]+"T12:00").toLocaleString("en-GB",{weekday:"short",day:"numeric"}):"–";
+  $("wkCap").textContent=eur(all)+" in "+mname(month)+". Tap a week to open it.";
+  bars("cWeeks",W.map(x=>x.label),W.map(x=>x.sum),i=>i===wk.i,pickWeek);
+  bars("cDays",w.days.map(d=>[new Date(d+"T12:00").toLocaleString("en-GB",{weekday:"short"}),String(+d.slice(8))]),byDay,i=>!wk.day||w.days[i]===wk.day,i=>{wk.day=wk.day===w.days[i]?"":w.days[i];rWeeks()});
+  const cats=CATS.map(([c,col])=>[c,col,total(w.list.filter(t=>t.cat===c))]).filter(x=>Math.abs(x[2])>=.005).sort((a,b)=>b[2]-a[2]);
+  const ring=cats.reduce((a,x)=>a+Math.max(0,x[2]),0),top=Math.max(1,...cats.map(x=>x[2]));
+  $("wkTiles").innerHTML=cats.map(([c,col,v])=>`<button class="tile" type="button" data-c="${esc(c)}" aria-pressed="${wk.cat===c}"><span class="small mute"><i style="background:${col}"></i>${esc(c)}</span><b>${eur(v)}${v>0?` <span class="small mute">${share(v,ring)}</span>`:""}</b><div class="bar"><span style="width:${Math.max(0,v)/top*100}%;background:${col}"></span></div></button>`).join("")||`<p class="mute">No spending this week.</p>`;
+  const list=w.list.filter(t=>(!wk.day||t.date===wk.day)&&(!wk.cat||t.cat===wk.cat)).sort((a,b)=>b.date.localeCompare(a.date));
+  $("wkListT").textContent=["Payments",wk.cat,wk.day&&dmy(wk.day)].filter(Boolean).join(" · ");$("wkClear").hidden=!wk.day&&!wk.cat;
+  $("wkList").innerHTML=list.map(t=>txRow(t,t.desc||t.cat,dmy(t.date)+" · "+t.cat+" · "+t.card)).join("")||`<p class="mute">No payments here.</p>`;
+  $("wkRows").innerHTML=W.map((x,i)=>`<tr class="${i===wk.i?"sel":""}"><td><button type="button" data-w="${i}">${x.label} ${esc(mon)}</button></td><td>${eur(x.sum)}</td><td>${eur(x.avg)}</td><td>${share(x.sum,all)||"–"}</td></tr>`).join("");
+  $("wkFoot").innerHTML=`<tr><td>Total</td><td>${eur(all)}</td><td></td><td></td></tr>`;
+}
+$("wkTiles").addEventListener("click",e=>{const b=e.target.closest(".tile");if(b){wk.cat=wk.cat===b.dataset.c?"":b.dataset.c;rWeeks()}});
+$("wkClear").addEventListener("click",()=>{wk.day=wk.cat="";rWeeks()});
+$("wkRows").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(b){pickWeek(+b.dataset.w);scrollTo({top:0})}});
 
 /* edit/delete anywhere */
 document.addEventListener("click",e=>{
