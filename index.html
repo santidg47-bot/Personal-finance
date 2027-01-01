@@ -35,6 +35,25 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 </style>
 </head>
 <body>
+<style>
+.shut body,.veil body{overflow:hidden}
+.shut body>*:not(#gate),.veil body>*:not(#gate){visibility:hidden!important}
+#gate{display:none;position:fixed;inset:0;z-index:20;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}
+.shut #gate,.veil #gate{display:grid}.veil:not(.shut) #gate>*:not(.ico){visibility:hidden}
+#gate .ico{width:44px;height:44px;color:var(--acc)}#gate h1{font-size:28px}
+#gate form,#gate .primary{width:min(280px,80vw)}
+.code{text-align:center;letter-spacing:.5em;text-indent:.5em;font-size:22px;-webkit-text-security:disc}
+.code::placeholder{letter-spacing:normal;text-indent:0;font-size:16px}
+#gMsg{min-height:1.5em;margin:0;max-width:300px}
+</style>
+<script>/* before anything is drawn */try{if(localStorage.getItem("pf-lock-v1"))document.documentElement.classList.add("shut")}catch(e){}</script>
+<div id="gate">
+  <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+  <h1>Personal Finance</h1>
+  <button class="primary" type="button" id="gFace" hidden>Unlock with Face ID</button>
+  <form id="gForm" autocomplete="off"><input class="code" id="gCode" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="6-digit code" placeholder="Enter your code"></form>
+  <p id="gMsg" class="small" role="alert"></p>
+</div>
 
 <style>
 header{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
@@ -266,6 +285,27 @@ tr.sel td{background:var(--panel)}
 #wkRows button{background:none;border:0;padding:0 8px 0 0;min-height:44px;color:inherit;text-align:left;white-space:nowrap}
 #wkTiles .tile[aria-pressed=true]{border-color:var(--acc)}
 </style>
+<section id="v-lock">
+  <form class="card" id="lkOn" autocomplete="off">
+    <h2 style="margin-top:0;font-size:22px">Lock this app</h2>
+    <p class="small mute">Ask for Face ID, or a 6-digit code, each time the app opens. First save a copy of your data: History → Export → Copy full backup. If Face ID fails and you forget the code, that copy is the only way back.</p>
+    <label class="f"><span>New code (6 digits)</span><input class="code" id="lkA" inputmode="numeric" maxlength="6" autocomplete="off" required></label>
+    <label class="f"><span>Repeat the code</span><input class="code" id="lkB" inputmode="numeric" maxlength="6" autocomplete="off" required></label>
+    <button class="primary" type="submit" id="lkGo">Turn on lock</button>
+  </form>
+  <div class="card" id="lkOff" hidden>
+    <h2 style="margin-top:0;font-size:22px">The lock is on</h2>
+    <p class="small mute" id="lkState"></p>
+    <button class="ghost" type="button" id="lkAdd" style="width:100%;margin-bottom:16px">Add Face ID</button>
+    <div class="grp"><span>Lock again after leaving the app for</span><div class="seg" id="lkAfter"></div></div>
+    <button class="ghost" type="button" id="lkNow" style="width:100%;margin-bottom:16px">Lock now</button>
+    <form id="lkEnd" autocomplete="off"><label class="f"><span>To turn the lock off, type your code</span><input class="code" id="lkC" inputmode="numeric" maxlength="6" autocomplete="off" required></label>
+    <button class="ghost" type="submit" style="width:100%">Turn off with code</button></form>
+    <button class="ghost" type="button" id="lkEndFace" style="width:100%;margin-top:10px">Turn off with Face ID</button>
+  </div>
+  <p class="small mute" style="max-width:560px">This keeps out someone holding your unlocked iPhone. It doesn't encrypt the data, so keep a passcode on the iPhone too. To change the code, turn the lock off and on again.</p>
+</section>
+
 <section id="v-weeks">
   <div class="seg" id="wkMode" style="margin-top:16px"></div>
   <div class="hero">
@@ -450,6 +490,7 @@ tr.sel td{background:var(--panel)}
 <symbol id="i-petrol" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /><path d="M2 21h13" /><path d="M3 9h11" /></symbol>
 <symbol id="i-savings" viewBox="0 0 24 24"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /><path d="M16 10h.01" /><path d="M2 8v1a2 2 0 0 0 2 2h1" /></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
 <symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
 </svg>
 <div class="dock" id="dock">
@@ -465,6 +506,7 @@ tr.sel td{background:var(--panel)}
     <a class="x" href="#investment" data-v="investment"><svg class="ico" aria-hidden="true"><use href="#i-investment"/></svg>Invest</a>
     <a class="x" href="#petrol" data-v="petrol"><svg class="ico" aria-hidden="true"><use href="#i-petrol"/></svg>Petrol</a>
     <a class="x" href="#savings" data-v="savings"><svg class="ico" aria-hidden="true"><use href="#i-savings"/></svg>Savings</a>
+    <a class="x" href="#lock" data-v="lock"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>Lock</a>
     <button type="button" id="moreBtn" aria-expanded="false" aria-controls="menu"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg>More</button>
   </nav>
   <a class="plus glass" href="#add" data-v="add" aria-label="Add an entry"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></a>
@@ -475,6 +517,7 @@ tr.sel td{background:var(--panel)}
     <a href="#investment" data-v="investment"><svg class="ico" aria-hidden="true"><use href="#i-investment"/></svg>Investment</a>
     <a href="#petrol" data-v="petrol"><svg class="ico" aria-hidden="true"><use href="#i-petrol"/></svg>Petrol</a>
     <a href="#savings" data-v="savings"><svg class="ico" aria-hidden="true"><use href="#i-savings"/></svg>Savings</a>
+    <a href="#lock" data-v="lock"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>Lock</a>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -541,7 +584,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const actions=`<div class="act"><button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button></div>`;
 
 /* ---------- views ---------- */
-const VIEWS=["overview","summary","weeks","bank","add","balance","income","history","investment","petrol","savings"];
+const VIEWS=["lock","overview","summary","weeks","bank","add","balance","income","history","investment","petrol","savings"];
 function setView(v){
   if(!VIEWS.includes(v))v="overview";
   view=v;
@@ -562,7 +605,7 @@ addEventListener("resize",moveLens);
 
 function render(){
   prep();$("mlabel").textContent=mname(month);$("mrange").textContent="Fixed + insurance: "+range(month);
-  bkBadge();({overview:rOverview,summary:rSummary,weeks:rWeeks,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
+  bkBadge();({overview:rOverview,lock:rLock,summary:rSummary,weeks:rWeeks,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
 }
 function chart(id,cfg){if(!window.Chart)return;if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),cfg)}
 const gridC="rgba(220,255,240,.13)";
@@ -1138,6 +1181,59 @@ $("prev").addEventListener("click",()=>{month=shiftM(month,-1);render()});
 $("next").addEventListener("click",()=>{month=shiftM(month,1);render()});
 
 $("fDate").value=today();$("wDate").value=today();$("iDate").value=today();extras();fillBm("fBm",today(),"");fillBm("iBm",today(),"");
+/* ---------- app lock ---------- */
+const LK="pf-lock-v1",root=document.documentElement,AFTER=[["Right away",0],["1 minute",60],["5 minutes",300]];
+let lk=null,leftAt=0,asking=false;try{lk=JSON.parse(localStorage.getItem(LK)||"null")}catch(e){}
+const saveLk=()=>{lk?localStorage.setItem(LK,JSON.stringify(lk)):localStorage.removeItem(LK)};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function codeHash(code,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:unb(salt),iterations:300000},k,256))}
+const hasFace=()=>!!(window.PublicKeyCredential&&navigator.credentials);
+async function faceNew(){
+  const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"Personal Finance"},user:{id:rnd(16),name:"Personal Finance lock",displayName:"Personal Finance lock"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"preferred",userVerification:"required"},attestation:"none",timeout:60000}});
+  return b64(c.rawId)}
+/* true only if the iPhone confirms it checked the face or the passcode */
+async function faceOk(){
+  if(asking||!lk||!lk.face)return false;asking=true;
+  try{const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id:unb(lk.face),transports:["internal"]}],userVerification:"required",timeout:60000}});
+    return b64(c.rawId)===lk.face&&(new Uint8Array(c.response.authenticatorData)[32]&4)===4}catch(e){return false}finally{asking=false}}
+/* five tries, then a wait that doubles up to 15 minutes; it survives closing the app */
+const waitFor=()=>Math.max(0,Math.ceil(((lk&&lk.until||0)-Date.now())/1000));
+async function codeOk(code){
+  if(!lk||waitFor()||!/^\d{6}$/.test(code))return false;
+  const ok=await codeHash(code,lk.salt)===lk.hash;
+  if(ok){lk.fails=0;lk.until=0}else{lk.fails=(lk.fails||0)+1;if(lk.fails>=5)lk.until=Date.now()+Math.min(900,30*2**(lk.fails-5))*1000}
+  saveLk();return ok}
+const wrongMsg=()=>waitFor()?"Too many tries. Wait "+waitFor()+" seconds.":"That isn't the code.";
+let tick;
+function gateWait(){clearInterval(tick);const f=()=>{const w=waitFor();$("gCode").disabled=!!w;if(w)$("gMsg").textContent=wrongMsg();else{clearInterval(tick);if(/^Too many/.test($("gMsg").textContent))$("gMsg").textContent=""}};f();if(waitFor())tick=setInterval(f,1000)}
+function shut(){root.classList.add("shut");$("gCode").value="";$("gMsg").textContent="";$("gFace").hidden=!(lk.face&&hasFace());if(document.activeElement)document.activeElement.blur();gateWait()}
+function unshut(){root.classList.remove("shut","veil");$("gCode").value="";$("gMsg").textContent="";render();moveLens()}
+$("gFace").addEventListener("click",async()=>{$("gMsg").textContent="";if(await faceOk())unshut();else $("gMsg").textContent="Face ID didn't work. Try again or type your code."});
+let checking=false;
+async function tryCode(){const v=$("gCode").value.replace(/\D/g,"");if(v.length<6||checking)return;checking=true;
+  try{if(await codeOk(v))unshut();else{$("gCode").value="";$("gMsg").textContent=wrongMsg();gateWait()}}finally{checking=false}}
+$("gCode").addEventListener("input",tryCode);$("gForm").addEventListener("submit",e=>{e.preventDefault();tryCode()});
+document.addEventListener("visibilitychange",()=>{if(!lk)return;
+  if(document.hidden){leftAt=Date.now();root.classList.add("veil")}
+  else{if(!root.classList.contains("shut")&&leftAt&&(Date.now()-leftAt)/1000>=lk.after)shut();root.classList.remove("veil")}});
+const syncAfter=seg($("lkAfter"),AFTER.map(x=>x[0]),()=>(AFTER.find(x=>lk&&x[1]===lk.after)||AFTER[1])[0],v=>{lk.after=AFTER.find(x=>x[0]===v)[1];saveLk()});
+function rLock(){$("lkOn").hidden=!!lk;$("lkOff").hidden=!lk;if(!lk)return;
+  $("lkState").textContent=lk.face?"It opens with Face ID or your 6-digit code.":"It opens with your 6-digit code. Face ID isn't set up.";
+  $("lkAdd").hidden=!!lk.face||!hasFace();$("lkEndFace").hidden=!lk.face;syncAfter()}
+$("lkOn").addEventListener("submit",async e=>{e.preventDefault();const a=$("lkA").value,b=$("lkB").value;
+  if(!/^\d{6}$/.test(a)){toast("The code needs 6 digits",1);return}if(a!==b){toast("The two codes are different",1);return}
+  $("lkGo").disabled=true;
+  try{let face=null;if(hasFace())try{face=await faceNew()}catch(x){} // Face ID refused: the code still works
+    const salt=b64(rnd(16)),hash=await codeHash(a,salt);lk={salt,hash,face,after:60,fails:0,until:0};saveLk();$("lkOn").reset();rLock();toast(face?"Lock on, with Face ID":"Lock on, with code only")}
+  catch(x){lk=null;toast("The lock couldn't be turned on",1)}finally{$("lkGo").disabled=false}});
+$("lkAdd").addEventListener("click",async()=>{try{lk.face=await faceNew();saveLk();rLock();toast("Face ID added")}catch(e){toast("Face ID couldn't be added",1)}});
+$("lkNow").addEventListener("click",shut);
+const lockOff=()=>{lk=null;saveLk();$("lkEnd").reset();rLock();toast("Lock off")};
+$("lkEnd").addEventListener("submit",async e=>{e.preventDefault();if(await codeOk($("lkC").value))lockOff();else{$("lkC").value="";toast(wrongMsg(),1)}});
+$("lkEndFace").addEventListener("click",async()=>{if(await faceOk())lockOff();else toast("Face ID didn't work",1)});
+if(lk)shut();
+
 setView(location.hash.slice(1)||"overview");
 boot();loadBank();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
