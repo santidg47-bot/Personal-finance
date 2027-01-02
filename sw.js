@@ -31,6 +31,8 @@ const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET") return;
+  // The agenda is a separate page: never let it replace the finance app's offline copy.
+  if (new URL(r.url).href.startsWith(new URL("agenda/", self.registration.scope).href)) return;
   if (r.mode === "navigate") {
     // Newest version when online (3 s max), saved copy when offline.
     e.respondWith((async () => {
