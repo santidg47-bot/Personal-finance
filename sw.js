@@ -1,5 +1,5 @@
 // Personal Finance service worker: keeps the app working without internet.
-const CACHE = "pf-v5";
+const CACHE = "pf-v6";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 const EXTRA = [
   "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js",

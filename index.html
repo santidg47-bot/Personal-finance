@@ -74,7 +74,7 @@ nav .on{color:var(--acc);font-weight:600}
 .lens{position:absolute;top:4px;bottom:4px;left:0;border-radius:28px;background:rgba(220,255,240,.15);box-shadow:var(--edge);transition:transform .38s cubic-bezier(.3,1.25,.5,1),width .38s}
 .plus{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:32px;color:var(--acc);-webkit-tap-highlight-color:transparent}
 .plus.on{background:var(--acc);color:var(--accInk)}.plus .ico{width:27px;height:27px}
-.menu{position:absolute;bottom:74px;right:84px;width:230px;padding:8px;border-radius:28px;transform-origin:80% 100%;animation:menu .22s cubic-bezier(.3,1.2,.5,1)}
+.menu{max-height:calc(100dvh - 150px);overflow-y:auto;position:absolute;bottom:74px;right:84px;width:230px;padding:8px;border-radius:28px;transform-origin:80% 100%;animation:menu .22s cubic-bezier(.3,1.2,.5,1)}
 .menu[hidden]{display:none}
 .menu a{display:flex;align-items:center;gap:14px;min-height:50px;padding:0 16px;border-radius:20px;color:var(--ink);text-decoration:none;font-weight:500}
 .menu a.on{background:rgba(220,255,240,.13);color:var(--acc)}
@@ -285,6 +285,44 @@ tr.sel td{background:var(--panel)}
 #wkRows button{background:none;border:0;padding:0 8px 0 0;min-height:44px;color:inherit;text-align:left;white-space:nowrap}
 #wkTiles .tile[aria-pressed=true]{border-color:var(--acc)}
 </style>
+<style>
+.bill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.bill .amt{font-weight:600;text-align:right}.bill .act{grid-column:1/-1;justify-content:flex-start;margin:4px 0 0}
+.flow{display:flex;gap:2px;height:26px;border-radius:9px;overflow:hidden;margin:14px 0 8px}.flow i{display:block;min-width:2px}
+.legend{display:grid;gap:2px;max-width:560px}.legend div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;min-height:32px}.legend i{width:11px;height:11px;border-radius:6px}
+.goal{height:10px;border-radius:5px;background:var(--panel);overflow:hidden;margin:6px 0 2px}.goal span{display:block;height:100%;background:var(--acc)}
+.say{list-style:none;padding:0;margin:0}.say li{padding:12px 0;border-bottom:1px solid var(--line);margin:0}
+input[type=range]{padding:0;accent-color:var(--acc)}
+</style>
+<section id="v-plan">
+  <h2>Upcoming payments</h2>
+  <p class="mute" id="pnSum"></p>
+  <div id="pnList"></div>
+  <div id="pnSug"></div>
+  <details class="box" id="pnBox"><summary id="pnBoxT">Add a payment that repeats</summary>
+    <form id="pnForm" autocomplete="off" style="margin-top:12px;max-width:560px">
+      <label class="f"><span>Name</span><input type="text" id="pnName" maxlength="60" placeholder="e.g. Rent" required></label>
+      <div class="row2"><label class="f"><span>Amount (€)</span><input type="number" id="pnAmt" inputmode="decimal" step="0.01" min="0" required></label>
+      <label class="f"><span>Next date</span><input type="date" id="pnDate" required></label></div>
+      <div class="row2"><label class="f"><span>Repeats</span><select id="pnEvery"><option value="1">Every month</option><option value="3">Every 3 months</option><option value="12">Every year</option></select></label>
+      <label class="f"><span>Category</span><select id="pnCat"></select></label></div>
+      <button class="primary" type="submit" id="pnSave">Save payment</button>
+      <button class="ghost" type="button" id="pnCancel" style="width:100%;margin-top:10px" hidden>Cancel editing</button>
+    </form></details>
+
+  <h2>What to save and invest each month</h2>
+  <div id="pnAdv"></div>
+  <details class="box"><summary>Adjust the numbers</summary>
+    <p class="small mute">Leave a box empty to use the average from your entries.</p>
+    <form id="pnNum" autocomplete="off" style="max-width:560px"><label class="f"><span>Monthly income (€)</span><input type="number" id="pnInc" inputmode="decimal" step="0.01" min="0"></label>
+      <div class="row2"><label class="f"><span>Fixed costs (€)</span><input type="number" id="pnFix" inputmode="decimal" step="0.01" min="0"></label><label class="f"><span>Daily spending (€)</span><input type="number" id="pnDay" inputmode="decimal" step="0.01" min="0"></label></div>
+      <button class="ghost" type="submit" style="width:100%">Use these numbers</button></form></details>
+
+  <h2 id="pnSayT"></h2>
+  <ul class="say" id="pnSay"></ul>
+  <div id="pnShops"></div>
+</section>
+
 <section id="v-lock">
   <form class="card" id="lkOn" autocomplete="off">
     <h2 style="margin-top:0;font-size:22px">Lock this app</h2>
@@ -490,6 +528,7 @@ tr.sel td{background:var(--panel)}
 <symbol id="i-petrol" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /><path d="M2 21h13" /><path d="M3 9h11" /></symbol>
 <symbol id="i-savings" viewBox="0 0 24 24"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /><path d="M16 10h.01" /><path d="M2 8v1a2 2 0 0 0 2 2h1" /></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+<symbol id="i-plan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
 <symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
 </svg>
@@ -500,6 +539,7 @@ tr.sel td{background:var(--panel)}
     <a href="#summary" data-v="summary"><svg class="ico" aria-hidden="true"><use href="#i-summary"/></svg>Summary</a>
     <a href="#bank" data-v="bank"><svg class="ico" aria-hidden="true"><use href="#i-bank"/></svg>Bank<b id="bkBadge" hidden></b></a>
     <a href="#weeks" data-v="weeks"><svg class="ico" aria-hidden="true"><use href="#i-weeks"/></svg>Weeks</a>
+    <a class="x" href="#plan" data-v="plan"><svg class="ico" aria-hidden="true"><use href="#i-plan"/></svg>Plan</a>
     <a class="x" href="#history" data-v="history"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>History</a>
     <a class="x" href="#balance" data-v="balance"><svg class="ico" aria-hidden="true"><use href="#i-balance"/></svg>Balance</a>
     <a class="x" href="#income" data-v="income"><svg class="ico" aria-hidden="true"><use href="#i-income"/></svg>Income</a>
@@ -511,6 +551,7 @@ tr.sel td{background:var(--panel)}
   </nav>
   <a class="plus glass" href="#add" data-v="add" aria-label="Add an entry"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></a>
   <div class="menu glass" id="menu" hidden>
+    <a href="#plan" data-v="plan"><svg class="ico" aria-hidden="true"><use href="#i-plan"/></svg>Plan</a>
     <a href="#history" data-v="history"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>History</a>
     <a href="#balance" data-v="balance"><svg class="ico" aria-hidden="true"><use href="#i-balance"/></svg>Balance</a>
     <a href="#income" data-v="income"><svg class="ico" aria-hidden="true"><use href="#i-income"/></svg>Income</a>
@@ -584,7 +625,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const actions=`<div class="act"><button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button></div>`;
 
 /* ---------- views ---------- */
-const VIEWS=["lock","overview","summary","weeks","bank","add","balance","income","history","investment","petrol","savings"];
+const VIEWS=["lock","plan","overview","summary","weeks","bank","add","balance","income","history","investment","petrol","savings"];
 function setView(v){
   if(!VIEWS.includes(v))v="overview";
   view=v;
@@ -605,7 +646,7 @@ addEventListener("resize",moveLens);
 
 function render(){
   prep();$("mlabel").textContent=mname(month);$("mrange").textContent="Fixed + insurance: "+range(month);
-  bkBadge();({overview:rOverview,lock:rLock,summary:rSummary,weeks:rWeeks,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
+  bkBadge();({overview:rOverview,lock:rLock,plan:rPlan,summary:rSummary,weeks:rWeeks,bank:rBank,history:rHistory,petrol:rPetrol,savings:rSavings,balance:rBalance,income:rIncome,investment:rInvest}[view]||(()=>{}))();
 }
 function chart(id,cfg){if(!window.Chart)return;if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),cfg)}
 const gridC="rgba(220,255,240,.13)";
@@ -977,6 +1018,7 @@ function splitLine(l,sep){const out=[];let cur="",q=false;for(const ch of l){if(
 function sepOf(l){const o=l.replace(/"[^"]*"/g,"");if(o.includes("\t"))return "\t";return (o.split(";").length>o.split(",").length)?";":","}
 function importText(text){
   const tt=text.trim();if(tt.startsWith("{")){let b;try{b=JSON.parse(tt)}catch(e){return "That backup couldn't be read."}
+    if(b&&b.plan&&Array.isArray(b.plan.bills)&&!pl.bills.length){pl=cleanPlan(b.plan);savePlan()}
     if(!b||!Array.isArray(b.tx))return "That backup couldn't be read.";const have=new Set(tx.map(t=>t.id));let n=0;
     for(const t of b.tx){if(!t||!t.id||!t.date||have.has(t.id))continue;have.add(t.id);store.save(t);n++}
     return `Restored ${n} entries`+(b.tx.length-n?`, ${b.tx.length-n} already in the app`:"")+".";}
@@ -1002,13 +1044,13 @@ $("copyBtn").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(rows.map(r=>r.join(",")).join("\n"));toast("Copied "+tx.length+" rows")}catch(e){toast("Copy not allowed here",1)}
 });
 
-$("bkCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:"personal-finance",v:1,tx}));toast("Backup copied · "+tx.length+" entries")}catch(e){toast("Copy not allowed here",1)}});
+$("bkCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:"personal-finance",v:1,tx,plan:pl}));toast("Backup copied · "+tx.length+" entries")}catch(e){toast("Copy not allowed here",1)}});
 
-$("bkFile").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({app:"personal-finance",v:1,tx},null,1)],{type:"application/json"});
+$("bkFile").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({app:"personal-finance",v:1,tx,plan:pl},null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Personal Finance backup "+today()+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
 $("pasteBtn").addEventListener("click",async()=>{try{const t=await navigator.clipboard.readText();if(!/PF\|/i.test(t)){toast("Nothing from the Shortcut to paste",1);return}$("quick").value=t;$("quick").dispatchEvent(new Event("input"))}catch(e){$("quick").focus();toast("Tap the box and choose Paste",1)}});
 
-$("sendOnline").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:"personal-finance",v:1,tx}));toast("Copied "+tx.length+" entries · paste them in the online app")}catch(e){toast("Copy not allowed here",1)}});
+$("sendOnline").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:"personal-finance",v:1,tx,plan:pl}));toast("Copied "+tx.length+" entries · paste them in the online app")}catch(e){toast("Copy not allowed here",1)}});
 
 /* ---------- bank server ---------- */
 // B: address, token and the last answer. Q: what the server doesn't know yet, kept until it confirms.
@@ -1181,6 +1223,107 @@ $("prev").addEventListener("click",()=>{month=shiftM(month,-1);render()});
 $("next").addEventListener("click",()=>{month=shiftM(month,1);render()});
 
 $("fDate").value=today();$("wDate").value=today();$("iDate").value=today();extras();fillBm("fBm",today(),"");fillBm("iBm",today(),"");
+/* ---------- plan ---------- */
+const BUF=.05,isoD=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),dayNo=s=>Math.round(new Date(s+"T12:00").getTime()/864e5),addD=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return isoD(d)};
+/* same day n months later; the 31st becomes the last day of a shorter month */
+const addM=(s,n)=>{const k=shiftM(mkey(s),n);return k+"-"+pad(Math.min(+s.slice(8),daysIn(k)))};
+const nkey=s=>(s||"").toLowerCase().normalize("NFD").replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
+const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||"")&&!isNaN(new Date(s+"T12:00"));
+function cleanPlan(x){x=x&&typeof x==="object"?x:{};const n=v=>v!==null&&v!==""&&isFinite(v)&&+v>=0?+v:null;
+  return {bills:(Array.isArray(x.bills)?x.bills:[]).filter(b=>b&&b.name&&+b.amt>0&&okDate(b.date)).map(b=>({id:String(b.id||newId()),name:String(b.name).slice(0,60),amt:+b.amt,date:b.date,every:[1,3,12].includes(+b.every)?+b.every:1,cat:CATNAMES.includes(b.cat)?b.cat:"Fixed costs",done:(Array.isArray(b.done)?b.done:[]).filter(okDate).slice(-24)})),
+    skip:(Array.isArray(x.skip)?x.skip:[]).map(String).slice(-200),save:n(x.save)===null?null:Math.min(100,n(x.save)),inc:n(x.inc),fix:n(x.fix),day:n(x.day)}}
+let pl=cleanPlan(jget("pf-plan-v1",{})),pnEdit=null;const savePlan=()=>jset("pf-plan-v1",pl);
+const spendTx=()=>tx.filter(t=>isExp(t)&&!t.adj&&t.amt>0);
+/* next unpaid date of each payment. A payment counts as paid when an entry of the same category, with the same name or nearly the same amount, falls within a week of it */
+function upcoming(){
+  const now=today(),used=new Set(),L=spendTx(),out=[];
+  for(const b of pl.bills.slice().sort((a,z)=>a.date.localeCompare(z.date))){
+    const nk=nkey(b.name);
+    for(let i=0;i<400;i++){const due=addM(b.date,i*b.every),late=dayNo(now)-dayNo(due);
+      if(late>10||b.done.includes(due))continue;
+      const hit=L.find(t=>{if(used.has(t.id)||t.cat!==b.cat||Math.abs(dayNo(t.date)-dayNo(due))>7)return false;const tk=nkey(t.desc);return (nk.length>2&&tk.length>2&&(tk.includes(nk)||nk.includes(tk)))||Math.abs(t.amt-b.amt)<=b.amt*.02});
+      if(hit){used.add(hit.id);continue}
+      out.push({b,due,days:-late});break}
+  }
+  return out.sort((a,z)=>a.due.localeCompare(z.due));
+}
+function suggest(){
+  const now=dayNo(today()),G={},have=pl.bills.map(b=>nkey(b.name));
+  for(const t of spendTx()){if(NOSPEND.includes(t.cat))continue;const k=nkey(t.desc);if(k.length>2)(G[k]=G[k]||[]).push(t)}
+  return Object.entries(G).filter(([k])=>!pl.skip.includes(k)&&!have.some(h=>h&&(h.includes(k)||k.includes(h)))).map(([k,l])=>{
+    l.sort((a,b)=>a.date.localeCompare(b.date));const z=l[l.length-1],y=l[l.length-2],gap=y?dayNo(z.date)-dayNo(y.date):0;
+    const twice=y&&gap>=25&&gap<=36&&Math.abs(z.amt-y.amt)<=z.amt*.15,likely=l.length===1&&["Fixed costs","Subscriptions","Health/Car insurance"].includes(z.cat);
+    return (twice||likely)&&now-dayNo(z.date)<=45?{k,t:z,next:addM(z.date,1),twice}:null}).filter(Boolean).sort((a,b)=>b.twice-a.twice||b.t.amt-a.t.amt).slice(0,6);
+}
+const inDays=n=>n===0?"today":n===1?"tomorrow":n>0?"in "+n+" days":n===-1?"1 day late":-n+" days late";
+/* up to three finished months that have both income and spending */
+function baseMonths(){const c=mkey(today()),o=[];for(let i=1;i<=6&&o.length<3;i++){const k=shiftM(c,-i),m=monthStats(k);if(m.inc>0&&m.sp>0)o.push(k)}return o}
+function advice(){
+  const K=baseMonths(),av=f=>K.length?K.reduce((a,k)=>a+f(k),0)/K.length:0,fx=k=>{const l=inMonth(k);return sumCat(l,"Fixed costs")+sumCat(l,"Health/Car insurance")};
+  const inc=pl.inc??av(k=>incOf(inMonth(k))),bills=pl.bills.filter(b=>["Fixed costs","Health/Car insurance"].includes(b.cat)).reduce((a,b)=>a+b.amt/b.every,0),fix=pl.fix??Math.max(av(fx),bills),day=pl.day??av(k=>spendOf(inMonth(k))-fx(k));
+  const need=fix+day,free=inc*BUF,room=inc-need-free,cushion=Math.max(0,tx.filter(t=>t.cat==="Savings").reduce((s,t)=>s+t.amt,0)),months=need>0?cushion/need:0;
+  const auto=months<1?80:months<3?50:20,pct=pl.save??auto,r5=v=>Math.max(0,Math.floor(v/5)*5),save=r5(room*pct/100),inv=r5(room-room*pct/100);
+  return {K,byBills:pl.fix===null&&bills>av(fx),inc,fix,day,need,room,cushion,months,auto,pct,save,inv,rest:inc-need-save-inv}}
+function rPlan(){
+  // upcoming
+  const up=upcoming(),soon=up.filter(x=>x.days<=30),sum=soon.reduce((s,x)=>s+x.b.amt,0),acc=CARDS.reduce((a,c)=>a+acctBal(c),0);
+  $("pnSum").textContent=!pl.bills.length?"Add what you pay every month and see here what is coming.":!soon.length?"Nothing due in the next 30 days.":eur(sum)+" due in the next 30 days. You have "+eur(acc)+" in your accounts, so "+eur(acc-sum)+" would be left, not counting new income.";
+  $("pnList").innerHTML=up.map(({b,due,days})=>`<div class="bill" data-b="${esc(b.id)}" data-due="${due}"><div><div style="font-weight:500">${esc(b.name)}</div><div class="small ${days<0?"neg":"mute"}">${esc(dmy(due))} · ${inDays(days)}${b.every>1?" · "+(b.every===3?"every 3 months":"every year"):""}</div></div><div class="amt">${eur(b.amt)}</div>
+    <div class="act"><button type="button" data-p="paid">Already paid</button><button type="button" data-p="edit">Edit</button><button type="button" data-p="del">Delete</button></div></div>`).join("");
+  const sg=suggest();
+  $("pnSug").innerHTML=sg.length?`<h3 style="margin:22px 0 4px;font-weight:500;font-size:17px">Do these repeat every month?</h3><p class="small mute" style="margin:0">Found in your entries. Add the ones that do.</p>`+sg.map(x=>`<div class="bill" data-k="${esc(x.k)}"><div><div style="font-weight:500">${esc(x.t.desc)}</div><div class="small mute">${esc(x.t.cat)} · next around ${esc(dmy(x.next))}</div></div><div class="amt">${eur(x.t.amt)}</div><div class="act"><button type="button" data-p="add">Add</button><button type="button" data-p="no">It doesn't repeat</button></div></div>`).join(""):"";
+  // advice
+  const a=advice(),c=mkey(today()),cur=inMonth(c);
+  for(const [id,k,v] of [["pnInc","inc",a.inc],["pnFix","fix",a.fix],["pnDay","day",a.day]]){if(document.activeElement!==$(id))$(id).value=pl[k]??"";$(id).placeholder=v?v.toFixed(2):"0.00"}
+  const from=a.K.length?"From "+a.K.slice().reverse().map(mshort).join(", ")+(a.byBills?" and the payments you listed above":"")+".":"";
+  if(!(a.inc>0))$("pnAdv").innerHTML=`<p class="mute">Add your income in Income, or type it under Adjust the numbers. Only finished months with income and spending count.</p>`;
+  else if(a.room<5){const top=CATS.map(([x])=>[x,a.K.reduce((s,k)=>s+sumCat(inMonth(k),x),0)/(a.K.length||1)]).filter(x=>!NOSPEND.includes(x[0])&&!CYCLE.includes(x[0])&&x[1]>0).sort((x,y)=>y[1]-x[1])[0];
+    $("pnAdv").innerHTML=`<p>You spend about ${eur(a.need)} of ${eur(a.inc)} a month, so there is nothing safe to set aside yet.${top?` The place to look first is ${esc(top[0])}, about ${eur(top[1])} a month.`:""}</p><p class="small mute">${esc(from)}</p>`}
+  else{
+    const parts=[["Fixed costs and insurance",a.fix,"#9fdcb7"],["Daily spending",a.day,"#ffd166"],["Save",a.save,"#d9f2b4"],["Invest",a.inv,"#4cc9f0"],["Keep free for surprises",a.rest,"#7f9a8e"]];
+    const sv=sumCat(cur,"Savings"),iv=sumCat(cur,"Investment"),goal=a.months<1?1:a.months<3?3:0,gm=goal&&a.save?Math.ceil((a.need*goal-a.cushion)/a.save):0;
+    const bar=(n,v,g)=>`<div style="max-width:560px;margin-top:12px"><div style="display:flex;justify-content:space-between;gap:12px"><span>${n}</span><span class="mute">${eur(v)} of ${eur(g)}</span></div><div class="goal" role="img" aria-label="${n}: ${eur(v)} of ${eur(g)}"><span style="width:${g?Math.max(0,Math.min(100,v/g*100)):0}%"></span></div></div>`;
+    $("pnAdv").innerHTML=`<div class="figs" style="margin-top:0"><div><span class="mute small">Save</span><b id="pnSave2">${eur(a.save)}</b></div><div><span class="mute small">Invest</span><b id="pnInv2">${eur(a.inv)}</b></div></div>
+      <p class="small mute">${a.months<1?"Savings first: you have less than one month of spending put aside.":a.months<3?"Half and half: your savings cover "+a.months.toFixed(1)+" months of spending.":"More to investing: your savings already cover "+a.months.toFixed(1)+" months of spending."}${goal&&a.save?` At this pace you reach ${goal} month${goal>1?"s":""} of spending (${eur(a.need*goal)}) in ${gm} month${gm>1?"s":""}.`:""}</p>
+      <div class="flow" aria-hidden="true">${parts.map(x=>`<i style="flex:${Math.max(0,x[1])} 1 0;background:${x[2]}"></i>`).join("")}</div>
+      <div class="legend">${parts.map(x=>`<div><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${eur(x[1])}</b></div>`).join("")}</div>
+      <label class="f" style="max-width:560px;margin-top:16px"><span>Split: <b id="pnPct">${Math.round(a.pct)}% save, ${100-Math.round(a.pct)}% invest</b></span><input type="range" id="pnRange" min="0" max="100" step="10" value="${a.pct}"></label>
+      ${pl.save!==null?`<button class="ghost" type="button" id="pnAuto">Back to the suggested split (${a.auto}% save)</button>`:""}
+      <h3 style="margin:22px 0 0;font-weight:500;font-size:17px">So far in ${esc(mshort(c))}</h3>${bar("Saved",sv,a.save)}${bar("Invested",iv,a.inv)}
+      <p class="small mute">${esc(from)}${a.K.length===1?" With only one month the numbers are rough; they get better each month.":""} This is a guide worked out from your own entries, not financial advice.</p>`}
+  // in words
+  const l=inMonth(month),S=l.filter(t=>isExp(t)&&!t.adj&&!NOSPEND.includes(t.cat)),sp=total(S),say=[],done=month<c;
+  const bef=[1,2,3].map(i=>shiftM(month,-i)).filter(k=>{const m=monthStats(k);return m.inc>0&&m.sp>0}),avg=x=>bef.reduce((s,k)=>s+sumCat(inMonth(k),x),0)/bef.length;
+  $("pnSayT").textContent="Where the money goes in "+mshort(month);
+  const by=CATS.filter(([x])=>!NOSPEND.includes(x)).map(([x])=>[x,sumCat(l,x)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  if(by.length)say.push(`Most goes to ${by[0][0]}: ${eur(by[0][1])}, ${share(by[0][1],by.reduce((s,x)=>s+x[1],0))} of what you spent.`);
+  if(bef.length){const d=by.map(([x,v])=>[x,v-avg(x)]).filter(x=>x[1]>=10).sort((x,y)=>y[1]-x[1]).slice(0,2);for(const [x,v] of d)say.push(`${x}: ${done?"":"already "}${eur(v)} above your usual month.`);
+    if(done){const q=CATS.filter(([x])=>!NOSPEND.includes(x)).map(([x])=>[x,avg(x)-sumCat(l,x)]).filter(x=>x[1]>=10).sort((x,y)=>y[1]-x[1])[0];if(q)say.push(`${q[0]}: ${eur(q[1])} below your usual month.`)}}
+  const subs=sumCat(l,"Subscriptions");if(subs>0)say.push(`Subscriptions cost ${eur(subs)} this month. Kept all year, that is about ${eur(subs*12)}.`);
+  const small=S.filter(t=>t.amt>0&&t.amt<=10&&!CYCLE.includes(t.cat)&&t.cat!=="Subscriptions");if(small.length>=3)say.push(`${small.length} payments of €10 or less add up to ${eur(total(small))}.`);
+  $("pnSay").innerHTML=say.map(x=>`<li>${esc(x)}</li>`).join("")||`<li class="mute">${month===c?"The month has just started. Tap ‹ at the top to see the last one.":"No spending in this month."}</li>`;
+  const M={};for(const t of S){if(CYCLE.includes(t.cat))continue;const k=nkey(t.desc)||"?",m=M[k]=M[k]||{n:t.desc||t.cat,c:0,v:0};m.c++;m.v+=t.amt}
+  const shops=Object.values(M).filter(m=>m.v>0).sort((x,y)=>y.v-x.v).slice(0,5);
+  $("pnShops").innerHTML=shops.length?`<h3 style="margin:22px 0 4px;font-weight:500;font-size:17px">Where you spend most, without fixed costs</h3><div class="scroll"><table><thead><tr><th>Place</th><th>Payments</th><th>Total</th></tr></thead><tbody>${shops.map(m=>`<tr><td style="white-space:normal">${esc(m.n)}</td><td>${m.c}</td><td>${eur(m.v)}</td></tr>`).join("")}</tbody></table></div>`:"";
+}
+$("pnCat").innerHTML=CATNAMES.map(x=>`<option>${esc(x)}</option>`).join("");
+function pnReset(){pnEdit=null;$("pnForm").reset();$("pnDate").value=today();$("pnBoxT").textContent="Add a payment that repeats";$("pnCancel").hidden=true}pnReset();
+$("pnForm").addEventListener("submit",e=>{e.preventDefault();const a=num($("pnAmt").value),n=$("pnName").value.trim(),d=$("pnDate").value;if(!n||!(a>0)||!okDate(d)){toast("Fill in name, amount and date",1);return}
+  const old=pl.bills.find(b=>b.id===pnEdit),b={id:pnEdit||newId(),name:n,amt:a,date:d,every:+$("pnEvery").value,cat:$("pnCat").value,done:old?old.done:[]};
+  if(old)pl.bills[pl.bills.indexOf(old)]=b;else pl.bills.push(b);savePlan();pnReset();$("pnBox").open=false;rPlan();toast("Payment saved")});
+$("pnCancel").addEventListener("click",()=>{pnReset();$("pnBox").open=false});
+$("v-plan").addEventListener("click",e=>{const b=e.target.closest("button[data-p]");if(!b)return;const row=b.closest(".bill"),a=b.dataset.p,x=pl.bills.find(x=>x.id===row.dataset.b);
+  if(a==="add"){const g=suggest().find(x=>x.k===row.dataset.k);if(g)pl.bills.push({id:newId(),name:g.t.desc.slice(0,60),amt:g.t.amt,date:g.next,every:1,cat:g.t.cat,done:[]})}
+  else if(a==="no")pl.skip.push(row.dataset.k);
+  else if(a==="paid")x.done=[...x.done,row.dataset.due].slice(-24);
+  else if(a==="edit"){pnEdit=x.id;$("pnName").value=x.name;$("pnAmt").value=x.amt;$("pnDate").value=row.dataset.due;$("pnEvery").value=x.every;$("pnCat").value=x.cat;$("pnBoxT").textContent="Edit "+x.name;$("pnCancel").hidden=false;$("pnBox").open=true;$("pnBox").scrollIntoView({block:"center"});return}
+  else if(a==="del"){if(!b.classList.contains("warn")){b.classList.add("warn");b.textContent="Tap to confirm";setTimeout(()=>{b.classList.remove("warn");b.textContent="Delete"},3000);return}pl.bills=pl.bills.filter(y=>y!==x);if(pnEdit===x.id)pnReset()}
+  savePlan();rPlan()});
+$("pnAdv").addEventListener("input",e=>{if(e.target.id==="pnRange")$("pnPct").textContent=e.target.value+"% save, "+(100-e.target.value)+"% invest"});
+$("pnAdv").addEventListener("change",e=>{if(e.target.id==="pnRange"){pl.save=+e.target.value;savePlan();rPlan();$("pnRange").focus({preventScroll:true})}});
+$("pnAdv").addEventListener("click",e=>{if(e.target.id==="pnAuto"){pl.save=null;savePlan();rPlan()}});
+$("pnNum").addEventListener("submit",e=>{e.preventDefault();for(const [id,k] of [["pnInc","inc"],["pnFix","fix"],["pnDay","day"]]){const v=num($(id).value);pl[k]=v>=0?v:null}document.activeElement.blur();savePlan();rPlan();toast("Numbers updated")});
+
 /* ---------- app lock ---------- */
 const LK="pf-lock-v1",root=document.documentElement,AFTER=[["Right away",0],["1 minute",60],["5 minutes",300]];
 let lk=null,leftAt=0,asking=false;try{lk=JSON.parse(localStorage.getItem(LK)||"null")}catch(e){}
